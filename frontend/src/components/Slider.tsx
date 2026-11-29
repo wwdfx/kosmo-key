@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Mousewheel } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper";
 import { MoveLeft, MoveRight } from "lucide-react";
 import "swiper/css";
@@ -82,16 +81,14 @@ function Slider() {
   const swiperRef = useRef<SwiperType | null>(null);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1308px]">
+    <div className="mx-auto w-full min-w-0 max-w-[320px] md:max-w-[700px] lg:max-w-[1404px]">
       <Swiper
-        modules={[Mousewheel]}
         onSwiper={(swiper) => (swiperRef.current = swiper)}
-        mousewheel={{ releaseOnEdges: true }}
-        spaceBetween={72}
+        simulateTouch={false}
         breakpoints={{
-          0: { slidesPerView: 1, slidesPerGroup: 1 },
-          640: { slidesPerView: 2, slidesPerGroup: 2 },
-          1024: { slidesPerView: 3, slidesPerGroup: 3 },
+          0: { slidesPerView: 1, slidesPerGroup: 1, spaceBetween: 24 },
+          768: { slidesPerView: 2, slidesPerGroup: 2, spaceBetween: 40 },
+          1024: { slidesPerView: 3, slidesPerGroup: 3, spaceBetween: 72 },
         }}
       >
         {cards.map((card) => (
@@ -100,16 +97,16 @@ function Slider() {
               <img
                 src={card.image}
                 alt={card.name}
-                className="h-[420px] w-full rounded-4xl object-cover"
+                className="aspect-[9/10] w-full rounded-4xl object-cover"
               />
             ) : (
-              <div className="h-[420px] w-full rounded-4xl bg-gray-300" />
+              <div className="aspect-[9/10] w-full rounded-4xl bg-gray-300" />
             )}
-            <div className="mt-[33px] text-center text-[22px]">
+            <div className="mt-5 text-center text-[18px] md:mt-6 md:text-[20px] lg:mt-[33px] lg:text-[22px]">
               <h3>{card.name}</h3>
-              <p className=" mx-auto max-w-[380px]">{card.role}</p>
+              <p className="mx-auto max-w-[380px]">{card.role}</p>
             </div>
-            <div className="mt-[37px] flex justify-center gap-8">
+            <div className="mt-6 flex flex-wrap justify-center gap-3 md:gap-4 lg:mt-[37px] lg:gap-8">
               <LiquidButton className="px-3 py-2.5 text-[13px]">
                 Más información
               </LiquidButton>
@@ -120,7 +117,7 @@ function Slider() {
           </SwiperSlide>
         ))}
       </Swiper>
-      <div className="mt-7.5 flex justify-end gap-4">
+      <div className="mt-5 flex justify-end gap-4 lg:mt-7.5">
         <LiquidButton
           ariaLabel="Back"
           className="flex size-12 items-center justify-center"

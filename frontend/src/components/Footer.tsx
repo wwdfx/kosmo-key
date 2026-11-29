@@ -7,7 +7,7 @@ function Footer() {
         <div className="flex flex-col gap-12.5">
           <h3 className="text-[14px] uppercase lg:text-[20px]">Contacto</h3>
           <a
-            href="https://www.whatsapp.com/"
+            href="https://wa.me/+34640205150"
             className="text-[14px] lg:text-[20px]"
           >
             Whatsapp
@@ -22,7 +22,7 @@ function Footer() {
         <div className="flex flex-col gap-12.5">
           <h3 className="text-[14px] uppercase lg:text-[20px]">Síguenos</h3>
           <a
-            href="https://www.instagram.com/"
+            href="https://www.instagram.com/kosmokey.collective"
             className="text-[14px] lg:text-[20px]"
           >
             Instagram

@@ -45,9 +45,10 @@ function ServiciosPage() {
         <div className="flex flex-col items-center justify-center gap-6 px-6 py-10 md:gap-10 lg:gap-33">
           <p className="max-w-[650px] text-[14px] text-right md:text-[16px] lg:text-[20px] leading-8 md:leading-[2.2] lg:leading-[3]">
             Transformamos tu negocio en una experiencia digital. Diseñamos tu
-            web, desarrollamos tu presencia en redes sociales y conectamos tus
-            canales digitales para que tu marca gane visibilidad, llegue a
-            nuevas audiencias y crezca en el entorno online.
+            web, conectamos tus canales digitales y redes sociales para que tu
+            marca gane presencia. Cada proyecto es diferente. Por eso, definimos
+            el presupuesto tras una llamada de diagnóstico y entender qué
+            necesitas
           </p>
           <LiquidButton className="service-button">
             Impulsa tu negocio
@@ -59,9 +60,10 @@ function ServiciosPage() {
           <p className="max-w-[660px] text-[14px] text-right md:text-[16px] lg:text-[20px] leading-6 md:leading-[1.8] lg:leading-[2]">
             Diseñamos una estrategia de comunicación para que tus redes sociales
             trabajen a favor de tu negocio. Definimos tu mensaje, contenido y
-            dirección creativa para conectar con tu audiencia, fortalecer tu
-            marca y transformar tu presencia digital en oportunidades de
-            crecimiento.
+            dirección creativa para fortalecer tu marca y transformar tu
+            presencia digital en oportunidades de crecimiento. Cada proyecto es
+            diferente. Por eso, definimos el presupuesto tras una llamada de
+            diagnóstico y entender qué necesitas
           </p>
           <LiquidButton className="service-button">
             Demos voz a tu marca
@@ -89,22 +91,23 @@ function ServiciosPage() {
             Consultoría personalizada
           </h2>
         </div>
-        <div className="flex items-center justify-center px-6 py-10">
-          <p className="max-w-[650px] text-[14px] text-right md:text-[16px] lg:text-[20px] leading-6 md:leading-[1.8] lg:leading-[2]">
-            Sesiones individuales de asesoramiento para resolver dudas, explorar
-            oportunidades y encontrar soluciones a los retos de tu negocio.
-            Claridad, orientación y acciones concretas para avanzar con
-            confianza.
-          </p>
+        <div className="flex flex-col items-center justify-center gap-6 px-6 py-10 md:gap-10 lg:gap-12.5">
+          <div className="flex max-w-[650px] flex-col gap-6 text-right text-[14px] leading-6 md:text-[16px] md:leading-[1.8] lg:text-[20px] lg:leading-[2]">
+            <p>
+              Sesiones individuales de asesoramiento para resolver dudas,
+              explorar oportunidades y encontrar soluciones a los retos de tu
+              negocio. Claridad, orientación y acciones concretas para avanzar
+              con confianza.
+            </p>
+            <div>
+              <p>Duración: 80 minutos</p>
+              <p>Precio: 75€</p>
+            </div>
+          </div>
+          <LiquidButton className="service-button">
+            Agenda tu consultoría
+          </LiquidButton>
         </div>
-      </section>
-      <section
-        style={{
-          backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url(${myceliumBg})`,
-        }}
-        className="h-[180px] bg-cover bg-bottom bg-no-repeat md:h-[400px] lg:h-[800px]"
-      >
-        {/* Next possible section */}
       </section>
     </main>
   );

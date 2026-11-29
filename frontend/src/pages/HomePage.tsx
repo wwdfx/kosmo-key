@@ -8,15 +8,15 @@ function HomePage() {
     <main>
       <section
         style={{ backgroundImage: `url(${heroBg})` }}
-        className="flex flex-col min-h-screen bg-cover bg-center bg-no-repeat px-[50px] py-23"
+        className="flex flex-col lg:min-h-screen bg-cover bg-center bg-no-repeat px-5 py-10 md:px-8 md:py-16 lg:px-[50px] lg:py-23"
       >
-        <h1 className="text-[64px] font-bold uppercase leading-[1.41]">
+        <h1 className="text-[36px] font-bold uppercase leading-[1.41] md:text-[48px] lg:text-[64px]">
           The <br /> Source
         </h1>
-        <p className="max-w-md self-end text-right text-[36px] uppercase leading-[1.67]">
+        <p className="max-w-[260px] self-end text-right text-[18px] uppercase leading-[1.67] md:max-w-sm md:text-[28px] lg:max-w-md lg:text-[36px]">
           Vuelve al lugar donde todo comienza
         </p>
-        <LiquidButton className="text-[22px] uppercase px-14 py-7.5 mt-27.5 mx-auto">
+        <LiquidButton className="text-[16px] uppercase mx-auto mt-10 px-8 py-4 md:mt-16 md:px-10 md:py-5 md:text-[18px] lg:mt-27.5 lg:px-14 lg:py-7.5 lg:text-[22px]">
           Conoce el programa
         </LiquidButton>
       </section>
@@ -32,7 +32,7 @@ function HomePage() {
         ), url(${myceliumBg})`,
         }}
       >
-        <section className="flex flex-col gap-14 mx-auto px-10 py-28 text-center text-[32px] max-w-[1300px]">
+        <section className="flex flex-col gap-6 mx-auto px-5 py-14 text-center text-[18px] max-w-[1300px] md:gap-10 md:px-8 md:py-20 md:text-[24px] lg:gap-14 lg:px-10 lg:py-28 lg:text-[32px]">
           <h2 className="uppercase">Kosmokey</h2>
           <p>Un ecosistema de desarrollo humano</p>
           <p>
@@ -40,11 +40,11 @@ function HomePage() {
             espacios para ampliar nuestra forma de comprender y vivir la vida
           </p>
         </section>
-        <section className="flex flex-col gap-7.5 px-12.5 mb-25">
-          <h2 className="text-[32px] font-bold uppercase">
+        <section className="flex flex-col gap-5 px-5 mb-12 md:mb-16 md:px-8 lg:mb-25 lg:gap-7.5 lg:px-12.5">
+          <h2 className="text-[22px] font-bold uppercase md:text-[26px] lg:text-[32px]">
             Conoce a la familia Kosmo
           </h2>
-          <p className="text-[22px] text-(--accent-green)">
+          <p className="text-[16px] text-(--accent-green) md:text-[18px] lg:text-[22px]">
             Descubre todos los servicios &gt;
           </p>
           <Slider />
