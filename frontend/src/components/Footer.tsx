@@ -10,7 +10,7 @@ function Footer() {
             href="https://wa.me/+34640205150"
             className="text-[14px] lg:text-[20px]"
           >
-            Whatsapp
+            WhatsApp
           </a>
           <a
             href="mailto:info@kosmokey.es"
@@ -28,22 +28,19 @@ function Footer() {
             Instagram
           </a>
         </div>
-        <div className="flex flex-col gap-12.5">
-          <Link
-            to="/aviso-legal"
-            className="text-[14px] uppercase lg:text-[20px]"
-          >
+        <div className="flex flex-col gap-12.5 uppercase">
+          <Link to="/aviso-legal" className="text-[14px] lg:text-[20px]">
             Aviso legal
           </Link>
           <Link
             to="/politica-de-privacidad"
-            className="text-[14px] uppercase lg:text-[20px]"
+            className="text-[14px] lg:text-[20px]"
           >
             Política de privacidad
           </Link>
           <Link
             to="/terminos-y-condiciones"
-            className="text-[14px] uppercase lg:text-[20px]"
+            className="text-[14px] lg:text-[20px]"
           >
             Términos y condiciones
           </Link>

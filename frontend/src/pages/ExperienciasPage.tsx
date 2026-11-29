@@ -29,7 +29,7 @@ function ExperienciasPage() {
             placeholder="TU EMAIL"
             aria-label="Email"
             className="min-w-0 flex-1 bg-transparent px-4 text-[12px] leading-[3.33333] uppercase text-white outline-none placeholder:text-white/70"
-          />
+          />{" "}
           <LiquidButton className="service-button shrink-0 !mx-0 px-5 py-2.5 text-[13px] md:px-8">
             Avisadme
           </LiquidButton>

@@ -7,17 +7,9 @@ function AvisoLegalPage() {
       <div className="flex flex-col gap-6 text-[14px] leading-7 md:text-[16px] md:leading-8 lg:text-[18px]">
         <section className="flex flex-col gap-2">
           <p>
-            Kosmo Key FZ-LLC, en calidad de titular del sitio web{" "}
-            <a
-              href="https://www.kosmokey.es"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline"
-            >
-              www.kosmokey.es
-            </a>
-            , cumple con la legislación vigente referente a la sociedad de la
-            información, protección de datos y comercio electrónico.
+            Kosmo Key FZ-LLC, en calidad de titular del sitio web, cumple con la
+            legislación vigente referente a la sociedad de la información,
+            protección de datos y comercio electrónico.
           </p>
           <p>
             El acceso y uso de esta web atribuye la condición de usuario e
