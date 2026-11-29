@@ -78,7 +78,10 @@ export function resolveCatalogItem(
 
   if (input.itemType === 'terapia') {
     const ter = KOSMO_THERAPIES.find(
-      (t) => t.id.toLowerCase() === key || t.slug.toLowerCase() === key
+      (t) =>
+        t.id.toLowerCase() === key ||
+        t.slug.toLowerCase() === key ||
+        t.calendlyEventSlug.toLowerCase() === key
     );
     if (!ter) return null;
     return {

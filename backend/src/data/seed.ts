@@ -173,7 +173,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     fullDescription:
       'Sesión intensiva 1:1 reservada directamente a través de Calendly para desbloquear cuellos de botella estratégicos, digitales o comunicacionales de tu proyecto con el equipo experto de Kosmo Key.',
     deliverables: [
-      'Sesión 1:1 en directo de 60 minutos por videollamada',
+      'Sesión 1:1 en directo de 80 minutos por videollamada',
       'Diagnóstico accionable sobre tu reto principal de negocio',
       'Grabación de la sesión y resumen con próximos pasos concretos',
       'Reserva inmediata de fecha y hora vía Calendly',
@@ -181,16 +181,16 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     leadFacilitators: ['Ona di Stefano', 'Viktor Ihnatiev'],
     actionType: 'CALENDLY',
     calendlyUrl: env.CALENDLY_CONSULTING_URL,
-    priceEur: 120,
-    priceDisplay: '120 € / sesión',
-    ctaText: 'Reservar en Calendly',
+    priceEur: 75,
+    priceDisplay: '75 € (80 minutos)',
+    ctaText: 'Agenda tu consultoría',
   },
 ];
 
 /**
  * 2. TERAPIAS (/api/terapias)
  * Landing page catalog for therapy sessions connected to Calendly.
- * Matches the 4 sections on TerapiasPage.tsx plus integral therapies.
+ * Matches the 4 sections on TerapiasPage.tsx.
  */
 export const KOSMO_THERAPIES: TherapySession[] = [
   {
@@ -199,15 +199,15 @@ export const KOSMO_THERAPIES: TherapySession[] = [
     title: 'BIODESCODIFICACIÓN',
     subtitle: 'Terapia en biodescodificación y análisis transgeneracional',
     shortDescription:
-      'Explora el origen emocional e inconsciente de tus bloqueos, síntomas físicos y patrones familiares repetitivos para liberar tu potencial vital.',
+      'Comprende tu historia personal y familiar, explora la dimensión emocional de tus síntomas y enfermedades e identifica los patrones inconscientes que condicionan tu vida.',
     fullDescription:
       'Acompañamiento terapéutico individual con Lluís Espinosa para identificar las memorias emocionales y programas transgeneracionales que condicionan tu bienestar actual, integrando recursos prácticos de toma de conciencia y liberación.',
     facilitatorName: 'Lluís Espinosa',
     facilitatorSlug: 'lluis-espinosa',
-    durationMinutes: 60,
+    durationMinutes: 80,
     format: 'Online',
-    priceEur: 90,
-    priceCents: 9000,
+    priceEur: 70,
+    priceCents: 7000,
     currency: 'EUR',
     calendlyUrl: `${env.CALENDLY_BASE_URL}/biodescodificacion-lluis`,
     calendlyEventSlug: 'biodescodificacion-lluis',
@@ -216,23 +216,23 @@ export const KOSMO_THERAPIES: TherapySession[] = [
       'Comprensión del sentido biológico y emocional de bloqueos recurrentes',
       'Herramientas personalizadas de integración para tu vida diaria',
     ],
-    ctaText: 'Reservar sesión en Calendly',
+    ctaText: 'Reservar',
   },
   {
     id: 'ter-constelaciones',
-    slug: 'constelaciones',
-    title: 'CONSTELACIONES',
+    slug: 'constelaciones-cuanticas',
+    title: 'CONSTELACIONES CUÁNTICAS',
     subtitle: 'Constelaciones familiares y mirada sistémica',
     shortDescription:
-      'Ordena tu sistema familiar y vincular para recuperar tu lugar, tu fuerza vital y la armonía en tus relaciones personales y profesionales.',
+      'Haz visible lo que está detrás de tus conflictos. A través de ejercicios sistémicos, observa desde una nueva perspectiva las dinámicas familiares, las cargas emocionales y los vínculos que pueden estar condicionando tu vida, para encontrar nuevas formas de resolverlos.',
     fullDescription:
       'Sesiones individuales de configuración sistémica donde hacemos visible las dinámicas ocultas de tu árbol familiar o proyecto, restaurando el orden y liberando cargas que no te corresponden.',
     facilitatorName: 'Lluís Espinosa',
     facilitatorSlug: 'lluis-espinosa',
-    durationMinutes: 75,
+    durationMinutes: 60,
     format: 'Online / Presencial',
-    priceEur: 95,
-    priceCents: 9500,
+    priceEur: 77,
+    priceCents: 7700,
     currency: 'EUR',
     calendlyUrl: `${env.CALENDLY_BASE_URL}/constelaciones`,
     calendlyEventSlug: 'constelaciones',
@@ -241,7 +241,7 @@ export const KOSMO_THERAPIES: TherapySession[] = [
       'Liberación de cargas sistémicas heredadas',
       'Reconexión con tu fuerza y claridad para avanzar',
     ],
-    ctaText: 'Reservar sesión en Calendly',
+    ctaText: 'Reservar',
   },
   {
     id: 'ter-respiracion-conectada',
@@ -249,12 +249,12 @@ export const KOSMO_THERAPIES: TherapySession[] = [
     title: 'RESPIRACIÓN CONECTADA',
     subtitle: 'Breathwork consciente y regulación del sistema nervioso',
     shortDescription:
-      'Libera tensiones acumuladas, oxigena tu cuerpo y regula tu sistema nervioso y bienestar metabólico a través del poder de tu respiración.',
+      'Descubre qué sucede en tu espacio interno a través de la respiración. Explora tus emociones, libera tensiones y desarrolla una mayor conexión con tu cuerpo.',
     fullDescription:
       'Sesiones guiadas de Breathwork y Respiración Conectada con Fernando Respira para desbloquear el diafragma, reducir el estrés crónico, mejorar la flexibilidad metabólica y alcanzar estados profundos de claridad mental.',
     facilitatorName: 'Fernando Respira',
     facilitatorSlug: 'fernando-respira',
-    durationMinutes: 60,
+    durationMinutes: 80,
     format: 'Online',
     priceEur: 80,
     priceCents: 8000,
@@ -266,7 +266,7 @@ export const KOSMO_THERAPIES: TherapySession[] = [
       'Optimización de la capacidad respiratoria y energía vital',
       'Protocolo práctico de respiración para aplicar en casa',
     ],
-    ctaText: 'Reservar sesión en Calendly',
+    ctaText: 'Reservar',
   },
   {
     id: 'ter-meditacion-cuantica',
@@ -274,15 +274,15 @@ export const KOSMO_THERAPIES: TherapySession[] = [
     title: 'MEDITACIÓN CUÁNTICA',
     subtitle: 'Transformación energética y coherencia interior',
     shortDescription:
-      'Alinea mente, emoción y campo energético para salir del piloto automático y sintonizar con una nueva frecuencia de presencia y creación.',
+      'Explora tu conciencia a través del sonido, las frecuencias y la visualización. Una experiencia inmersiva para ampliar tu percepción y trascender los condicionamientos mentales.',
     fullDescription:
       'Sesión individual guiada por Jana Transition que combina meditación profunda, visualización cuántica y armonización energética para disolver resistencias internas y elevar tu estado de coherencia.',
     facilitatorName: 'Jana Transition',
     facilitatorSlug: 'jana-transition',
-    durationMinutes: 60,
+    durationMinutes: 80,
     format: 'Online',
-    priceEur: 85,
-    priceCents: 8500,
+    priceEur: 70,
+    priceCents: 7000,
     currency: 'EUR',
     calendlyUrl: `${env.CALENDLY_BASE_URL}/meditacion-cuantica`,
     calendlyEventSlug: 'meditacion-cuantica',
@@ -291,7 +291,7 @@ export const KOSMO_THERAPIES: TherapySession[] = [
       'Reprogramación de enfoque e intención consciente',
       'Audio de meditación personalizada para práctica continua',
     ],
-    ctaText: 'Reservar sesión en Calendly',
+    ctaText: 'Reservar',
   },
 ];
 

@@ -92,7 +92,7 @@ Includes **Sylvia's Sensory Kit** (`sylvias-sensory-kit` — 145 €), **Pack 3 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/experiencias` | List upcoming experiences (`{ status: "TBD", experiencias: ExperienceItem[], total }`). |
-| `POST` | `/api/experiencias/waitlist` | Register for the experiences waitlist (`{ fullName, email, experienceSlug? }`). |
+| `POST` | `/api/experiencias/waitlist` | Register for the experiences waitlist (`{ email, fullName?, experienceSlug? }` — only `email` is required). |
 
 ### 6. Calendly Scheduling (`/api/calendly`)
 | Method | Endpoint | Description |

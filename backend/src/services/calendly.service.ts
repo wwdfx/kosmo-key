@@ -29,7 +29,10 @@ export function createCalendlyScheduleIntent(
 
   if (payload.type === 'THERAPY' || slugKey) {
     const matchedTherapy = KOSMO_THERAPIES.find(
-      (t) => t.id.toLowerCase() === slugKey || t.slug.toLowerCase() === slugKey
+      (t) =>
+        t.id.toLowerCase() === slugKey ||
+        t.slug.toLowerCase() === slugKey ||
+        t.calendlyEventSlug.toLowerCase() === slugKey
     );
 
     if (matchedTherapy) {

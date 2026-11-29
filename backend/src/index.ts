@@ -25,7 +25,7 @@ app.use(express.json());
 app.use('/api/health', healthRouter);
 app.use('/api', apiRouter);
 
-app.listen(env.PORT, () => {
+app.listen(env.PORT, '0.0.0.0', () => {
   console.log(
     `[kosmo-key-backend] API listening on http://localhost:${env.PORT} (Stripe mode: ${
       isStripeConfigured ? 'Configured' : 'Mock fallback until Ona provides keys'

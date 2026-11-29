@@ -97,12 +97,14 @@ export function getServicioById(req: Request, res: Response): void {
 }
 
 export function submitServiceInquiry(req: Request, res: Response): void {
-  const { serviceIdOrSlug, fullName, email, companyName, phone, message } =
-    req.body as Partial<ServiceInquiryRequest>;
+  const { serviceIdOrSlug, fullName, name, email, companyName, phone, message } =
+    req.body as Partial<ServiceInquiryRequest> & { name?: string };
 
-  if (!fullName || !email || !email.includes('@')) {
+  const resolvedName = (fullName || name || 'Cliente Kosmo Key').trim();
+
+  if (!email || !email.includes('@')) {
     res.status(400).json({
-      error: 'fullName and a valid email are required.',
+      error: 'A valid email is required.',
     });
     return;
   }
@@ -114,7 +116,7 @@ export function submitServiceInquiry(req: Request, res: Response): void {
 
   const baseCalendly = matched?.calendlyUrl || env.CALENDLY_CONSULTING_URL;
   const prefilledCalendlyUrl = buildPrefilledCalendlyUrl(baseCalendly, {
-    name: fullName,
+    name: resolvedName,
     email,
     notes: message,
   });
@@ -122,7 +124,7 @@ export function submitServiceInquiry(req: Request, res: Response): void {
   const record = {
     id: `inq-${Date.now().toString().slice(-6)}`,
     serviceIdOrSlug: matched?.slug || key,
-    fullName: fullName.trim(),
+    fullName: resolvedName,
     email: email.trim().toLowerCase(),
     companyName: companyName?.trim(),
     phone: phone?.trim(),
@@ -153,7 +155,10 @@ export function listTerapias(_req: Request, res: Response): void {
 export function getTerapiaById(req: Request, res: Response): void {
   const key = String(req.params.id || '').toLowerCase();
   const terapia = KOSMO_THERAPIES.find(
-    (t) => t.id.toLowerCase() === key || t.slug.toLowerCase() === key
+    (t) =>
+      t.id.toLowerCase() === key ||
+      t.slug.toLowerCase() === key ||
+      t.calendlyEventSlug.toLowerCase() === key
   );
   if (!terapia) {
     res.status(404).json({ error: 'Terapia no encontrada' });
@@ -229,22 +234,30 @@ export function listExperiencias(_req: Request, res: Response): void {
 }
 
 export function joinExperienciasWaitlist(req: Request, res: Response): void {
-  const { fullName, email, experienceSlug } = req.body as {
+  const { fullName, name, email, experienceSlug } = req.body as {
     fullName?: string;
+    name?: string;
     email?: string;
     experienceSlug?: string;
   };
 
-  if (!fullName || !email || !email.includes('@')) {
+  if (!email || !email.includes('@')) {
     res.status(400).json({
-      error: 'fullName and a valid email are required.',
+      error: 'Por favor introduce un email válido.',
     });
     return;
   }
 
+  const resolvedName = (
+    fullName ||
+    name ||
+    email.trim().split('@')[0] ||
+    'Invitado Kosmo'
+  ).trim();
+
   const entry = {
     id: `wl-${Date.now().toString().slice(-6)}`,
-    fullName: fullName.trim(),
+    fullName: resolvedName,
     email: email.trim().toLowerCase(),
     experienceSlug: experienceSlug || 'inmersion-presencial-the-source',
     createdAt: new Date().toISOString(),
@@ -285,21 +298,14 @@ export function getCalendlyLinks(_req: Request, res: Response): void {
 }
 
 export function scheduleViaCalendly(req: Request, res: Response): void {
-  const { type, targetIdOrSlug, name, email, notes } =
-    req.body as Partial<CalendlyScheduleRequest>;
-
-  if (!name || !email || !email.includes('@')) {
-    res.status(400).json({
-      error: 'name and a valid email are required to generate a Calendly booking link.',
-    });
-    return;
-  }
+  const { type, targetIdOrSlug, name, fullName, email, notes } =
+    req.body as Partial<CalendlyScheduleRequest> & { fullName?: string };
 
   const booking = createCalendlyScheduleIntent({
     type: type || 'THERAPY',
     targetIdOrSlug,
-    name,
-    email,
+    name: (name || fullName || '').trim(),
+    email: (email || '').trim(),
     notes,
   });
 
