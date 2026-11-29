@@ -5,7 +5,7 @@ import LiquidButton from "../components/LiquidButton";
 
 function HomePage() {
   return (
-    <>
+    <main>
       <section
         style={{ backgroundImage: `url(${heroBg})` }}
         className="flex flex-col min-h-screen bg-cover bg-center bg-no-repeat px-[50px] py-23"
@@ -40,7 +40,7 @@ function HomePage() {
             espacios para ampliar nuestra forma de comprender y vivir la vida
           </p>
         </section>
-        <section className="flex flex-col gap-7.5 px-12.5 mb-100">
+        <section className="flex flex-col gap-7.5 px-12.5 mb-25">
           <h2 className="text-[32px] font-bold uppercase">
             Conoce a la familia Kosmo
           </h2>
@@ -50,7 +50,7 @@ function HomePage() {
           <Slider />
         </section>
       </div>
-    </>
+    </main>
   );
 }
 

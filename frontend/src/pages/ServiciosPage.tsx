@@ -1,3 +1,4 @@
+import LiquidButton from "../components/LiquidButton";
 import myceliumBg from "../assets/images/backgrounds/mycelium-bg.jpg";
 import sproutImg from "../assets/images/sprout.jpg";
 import mossImg from "../assets/images/moss.jpg";
@@ -5,13 +6,19 @@ import mushroomImg from "../assets/images/mushroom.jpg";
 
 function ServiciosPage() {
   return (
-    <>
+    <main>
       <section className="split-section">
-        <div className="order-2 flex items-center justify-center px-6 py-10 md:order-1 md:items-end md:pb-[60px] lg:pb-[170px]">
-          <p className="max-w-[480px] text-right text-[14px] md:text-[16px] lg:text-[20px] leading-8 md:leading-[2.2] lg:leading-[3]">
+        <div className="order-2 flex flex-col items-center justify-center gap-6 px-6 py-10 md:order-1 md:justify-end md:gap-10 lg:gap-33">
+          <p className="max-w-[660px] text-[14px] md:text-[16px] lg:text-[20px] leading-8 md:leading-[2.2] lg:leading-[3]">
             Estrategia de marca para dejar de tomar decisiones a ciegas y
-            empieces a construir tu negocio con dirección.
+            empieces a construir tu negocio con dirección. Define tu esencia,
+            encuentra tu posicionamiento y descubre qué hace única tu propuesta
+            para construir una marca coherente, con propósito y una visión clara
+            de hacia dónde quieres llegar.
           </p>
+          <LiquidButton className="service-button">
+            Exploremos tu proyecto
+          </LiquidButton>
         </div>
         <div className="relative order-1 h-[250px] overflow-hidden md:order-2 md:h-auto">
           <img
@@ -35,17 +42,20 @@ function ServiciosPage() {
             Digitalización de negocio
           </h2>
         </div>
-        <div className="flex items-center justify-center px-6 py-10">
+        <div className="flex flex-col items-center justify-center gap-6 px-6 py-10 md:gap-10 lg:gap-33">
           <p className="max-w-[650px] text-[14px] text-right md:text-[16px] lg:text-[20px] leading-8 md:leading-[2.2] lg:leading-[3]">
             Transformamos tu negocio en una experiencia digital. Diseñamos tu
             web, desarrollamos tu presencia en redes sociales y conectamos tus
             canales digitales para que tu marca gane visibilidad, llegue a
             nuevas audiencias y crezca en el entorno online.
           </p>
+          <LiquidButton className="service-button">
+            Impulsa tu negocio
+          </LiquidButton>
         </div>
       </section>
       <section className="split-section">
-        <div className="order-2 flex items-center justify-center px-6 py-10 md:order-1">
+        <div className="order-2 flex flex-col items-center justify-center gap-6 px-6 py-10 md:order-1 md:gap-10 lg:gap-33">
           <p className="max-w-[660px] text-[14px] text-right md:text-[16px] lg:text-[20px] leading-6 md:leading-[1.8] lg:leading-[2]">
             Diseñamos una estrategia de comunicación para que tus redes sociales
             trabajen a favor de tu negocio. Definimos tu mensaje, contenido y
@@ -53,6 +63,9 @@ function ServiciosPage() {
             marca y transformar tu presencia digital en oportunidades de
             crecimiento.
           </p>
+          <LiquidButton className="service-button">
+            Demos voz a tu marca
+          </LiquidButton>
         </div>
         <div className="relative order-1 h-[250px] overflow-hidden md:order-2 md:h-auto">
           <img
@@ -93,7 +106,7 @@ function ServiciosPage() {
       >
         {/* Next possible section */}
       </section>
-    </>
+    </main>
   );
 }
 

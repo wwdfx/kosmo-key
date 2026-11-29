@@ -4,6 +4,7 @@ import { fetchApiHealth } from "./api/client";
 import { HealthResponse } from "./types/api";
 import { Routes, Route } from "react-router-dom";
 import Header from "./components/Header";
+import Footer from "./components/Footer";
 import HomePage from "./pages/HomePage";
 import ServiciosPage from "./pages/ServiciosPage";
 import TerapiasPage from "./pages/TerapiasPage";
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="/productos" element={<ProductosPage />} />
         <Route path="/experiencias" element={<ExperienciasPage />} />
       </Routes>
+      <Footer />
       <div className="text-center">
         {apiHealth
           ? `Backend Status: ${apiHealth.status.toUpperCase()} (${apiHealth.service})`

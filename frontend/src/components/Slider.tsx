@@ -6,10 +6,14 @@ import { MoveLeft, MoveRight } from "lucide-react";
 import "swiper/css";
 import LiquidButton from "./LiquidButton";
 
-import Sylvia from "../assets/images/team/SylviaGon.jpeg";
-import Viktor from "../assets/images/team/ViktorIhnatiev.jpeg";
-import Lluis from "../assets/images/team/LluisEspinosa.jpeg";
-import Jana from "../assets/images/team/JanaTransition.jpeg";
+import Ona from "../assets/images/team/OnadiStefano.jpg";
+import Sylvia from "../assets/images/team/SylviaGon.jpg";
+import Daniela from "../assets/images/team/DanielaRojas.jpg";
+import Viktor from "../assets/images/team/ViktorIhnatiev.jpg";
+import Ani from "../assets/images/team/AniBasualdo.jpg";
+import Lluis from "../assets/images/team/LluisEspinosa.jpg";
+import Fernando from "../assets/images/team/FernandoRespira.jpg";
+import Jana from "../assets/images/team/JanaTransition.jpg";
 
 type Card = {
   id: number;
@@ -23,6 +27,7 @@ const cards: Card[] = [
     id: 1,
     name: "Ona di Stefano",
     role: "Fundadora y estrategia de marca",
+    image: Ona,
   },
   {
     id: 2,
@@ -34,6 +39,7 @@ const cards: Card[] = [
     id: 3,
     name: "Daniela Rojas",
     role: "Edición de video y creación de contenido",
+    image: Daniela,
   },
   {
     id: 4,
@@ -45,6 +51,7 @@ const cards: Card[] = [
     id: 5,
     name: "Ani Basualdo",
     role: "Terapia integral y automatización de procesos",
+    image: Ani,
   },
   {
     id: 6,
@@ -56,6 +63,7 @@ const cards: Card[] = [
     id: 7,
     name: "Fernando Respira",
     role: "Instructor de breathwork y bienestar metabólico",
+    image: Fernando,
   },
   {
     id: 8,
