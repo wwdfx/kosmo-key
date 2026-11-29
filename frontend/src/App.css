@@ -43,6 +43,7 @@
     letter-spacing: 0.05em;
     -webkit-font-smoothing: antialiased;
   }
+
   h1,
   h2,
   h3,
@@ -57,7 +58,47 @@
 /* Components */
 
 @layer components {
+  /* Servicios Page */
+
   .split-section {
     @apply grid grid-cols-1 md:h-[480px] md:grid-cols-2 lg:h-[720px];
+  }
+
+  .service-button {
+    @apply px-2 py-2.5 text-[13px] border-(--accent-green)/50! bg-(--accent-green)/10! text-(--accent-green) hover:bg-(--accent-green)/20! hover:border-(--accent-green)! active:bg-(--accent-green)/30!;
+  }
+
+  /* Therapy Page */
+
+  .therapy-card {
+    @apply grid grid-cols-1 md:min-h-[320px] md:grid-cols-[1fr_260px] lg:min-h-[452px] lg:grid-cols-[1fr_34%];
+  }
+
+  .therapy-image {
+    @apply relative h-[220px] overflow-hidden md:h-auto;
+  }
+
+  .therapy-img {
+    @apply absolute inset-0 h-full w-full object-cover;
+  }
+
+  .therapy-title {
+    @apply absolute inset-0 flex items-center px-4 text-[18px] font-bold leading-[2.5] md:text-[20px] lg:text-[24px];
+  }
+
+  .therapy-text-box {
+    @apply flex flex-col justify-center gap-6 bg-black px-3 py-5 md:py-10 md:px-6 lg:gap-9 lg:px-9;
+  }
+
+  .therapy-info {
+    @apply flex flex-col gap-5 lg:gap-12.5;
+  }
+
+  .therapy-text {
+    @apply flex flex-col gap-2 md:gap-6 text-[14px] leading-6 md:text-[16px] md:leading-[2] lg:text-[20px];
+  }
+
+  .therapy-button {
+    @apply self-center px-6.75 py-2.5 text-[13px] uppercase border-(--accent-green)/50! bg-(--accent-green)/10! text-(--accent-green) hover:bg-(--accent-green)/20! hover:border-(--accent-green)! active:bg-(--accent-green)/30!;
   }
 }

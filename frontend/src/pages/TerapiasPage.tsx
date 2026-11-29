@@ -1,50 +1,121 @@
+import myceliumBg from "../assets/images/backgrounds/mycelium-bg.jpg";
+import biodescodificacionImg from "../assets/images/terapias/biodescodificacion.jpg";
+import constelacionesImg from "../assets/images/terapias/constelaciones-cuanticas.jpg";
+import respiracionImg from "../assets/images/terapias/respiracion-conectada.jpg";
+import meditacionImg from "../assets/images/terapias/meditacion-cuantica.jpg";
+import LiquidButton from "../components/LiquidButton";
+
 function TerapiasPage() {
   return (
-    <>
-      <section>
-        <div>
-          <h2>BIODESCODIFICACIÓN</h2>
-          <p>
-            Estrategia de marca para dejar de tomar decisiones a ciegas y
-            empieces a construir tu negocio con dirección.
-          </p>
-        </div>
-        <img></img>
-      </section>
-      <section>
-        <div>
-          <h2>CONSTELACIONES</h2>
-          <p>
-            Transformamos tu negocio en una experiencia digital. Diseñamos tu
-            web, desarrollamos tu presencia en redes sociales y conectamos tus
-            canales digitales para que tu marca gane visibilidad, llegue a
-            nuevas audiencias y crezca en el entorno online.
-          </p>
-        </div>
-        <img></img>
-      </section>
-      <section>
-        <div>
-          <h2>RESPIRACIÓN CONECTADA</h2>
-          <p>
-            Diseñamos una estrategia de comunicación para que tus redes sociales
-            trabajen a favor de tu negocio. Definimos tu mensaje, contenido y
-            dirección creativa para conectar con tu audiencia, fortalecer tu
-            marca y transformar tu presencia digital en oportunidades de
-            crecimiento.
-          </p>
-        </div>
-        <img></img>
-      </section>
-      <section>
-        <h2>MEDITACIÓN CUÁNTICA</h2>
-        <p>
-          Sesiones individuales de asesoramiento para resolver dudas, explorar
-          oportunidades y encontrar soluciones a los retos de tu negocio.
-          Claridad, orientación y acciones concretas para avanzar con confianza.
-        </p>
-      </section>
-    </>
+    <main
+      style={{
+        backgroundImage: `linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url(${myceliumBg})`,
+      }}
+      className="min-h-screen bg-cover bg-center"
+    >
+      <div className="mx-auto flex w-full max-w-[1247px] flex-col gap-6 px-5 py-10 md:gap-10 lg:gap-15 lg:py-15">
+        <section className="therapy-card">
+          <div className="therapy-text-box order-2 text-right md:order-1">
+            <div className="therapy-info">
+              <p className="therapy-text">
+                Comprende tu historia personal y familiar, explora la dimensión
+                emocional de tus síntomas y enfermedades e identifica los
+                patrones inconscientes que condicionan tu vida.
+              </p>
+              <div className="therapy-text">
+                <p>Duración: 80 minutos.</p>
+                <p>Precio: 70 €.</p>
+              </div>
+            </div>
+            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+          </div>
+          <div className="therapy-image order-1 md:order-2">
+            <img
+              src={biodescodificacionImg}
+              alt="Biodescodificación"
+              className="therapy-img"
+            />
+            <h2 className="therapy-title justify-center">Biodescodificación</h2>
+          </div>
+        </section>
+        <section className="therapy-card md:grid-cols-[260px_1fr] lg:grid-cols-[34%_1fr]">
+          <div className="therapy-image">
+            <img
+              src={constelacionesImg}
+              alt="Constelaciones cuánticas"
+              className="therapy-img"
+            />
+            <h2 className="therapy-title">Constelaciones cuánticas</h2>
+          </div>
+          <div className="therapy-text-box">
+            <div className="therapy-info">
+              <p className="therapy-text">
+                Haz visible lo que está detrás de tus conflictos. A través de
+                ejercicios sistémicos, observa desde una nueva perspectiva las
+                dinámicas familiares, las cargas emocionales y los vínculos que
+                pueden estar condicionando tu vida, para encontrar nuevas formas
+                de resolverlos.
+              </p>
+              <div className="therapy-text">
+                <p>Duración: 60 minutos</p>
+                <p>Precio: 77€</p>
+              </div>
+            </div>
+            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+          </div>
+        </section>
+        <section className="therapy-card">
+          <div className="therapy-text-box order-2 text-right md:order-1">
+            <div className="therapy-info">
+              <p className="therapy-text">
+                Descubre qué sucede en tu espacio interno a través de la
+                respiración. Explora tus emociones, libera tensiones y
+                desarrolla una mayor conexión con tu cuerpo.
+              </p>
+              <div className="therapy-text">
+                <p>Duración: 80 minutos.</p>
+                <p>Precio: 80 €.</p>
+              </div>
+            </div>
+            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+          </div>
+          <div className="therapy-image order-1 md:order-2">
+            <img
+              src={respiracionImg}
+              alt="Respiración conectada"
+              className="therapy-img"
+            />
+            <h2 className="therapy-title justify-center">
+              Respiración conectada
+            </h2>
+          </div>
+        </section>
+        <section className="therapy-card md:grid-cols-[260px_1fr] lg:grid-cols-[34%_1fr]">
+          <div className="therapy-image">
+            <img
+              src={meditacionImg}
+              alt="Meditación cuántica"
+              className="therapy-img"
+            />
+            <h2 className="therapy-title">Meditación cuántica</h2>
+          </div>
+          <div className="therapy-text-box">
+            <div className="therapy-info">
+              <p className="therapy-text">
+                Explora tu conciencia a través del sonido, las frecuencias y la
+                visualización. Una experiencia inmersiva para ampliar tu
+                percepción y trascender los condicionamientos mentales.
+              </p>
+              <div className="therapy-text">
+                <p>Duración: 80 minutos.</p>
+                <p>Precio: 70 €.</p>
+              </div>
+            </div>
+            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }
 
