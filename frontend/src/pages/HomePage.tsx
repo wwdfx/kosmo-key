@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import heroBg from "../assets/images/backgrounds/hero-bg.jpg";
 import myceliumBg from "../assets/images/backgrounds/mycelium-bg.jpg";
 import Slider from "../components/Slider";
@@ -16,7 +17,7 @@ function HomePage() {
         <p className="max-w-[260px] self-end text-right text-[18px] uppercase leading-[1.67] md:max-w-sm md:text-[28px] lg:max-w-md lg:text-[36px]">
           Vuelve al lugar donde todo comienza
         </p>
-        <LiquidButton className="text-[16px] uppercase mx-auto mt-10 px-8 py-4 md:mt-16 md:px-10 md:py-5 md:text-[18px] lg:mt-27.5 lg:px-14 lg:py-7.5 lg:text-[22px]">
+        <LiquidButton size="lg" className="mx-auto mt-10 md:mt-16 lg:mt-27.5">
           Conoce el programa
         </LiquidButton>
       </section>
@@ -44,9 +45,12 @@ function HomePage() {
           <h2 className="text-[22px] font-bold uppercase md:text-[26px] lg:text-[32px]">
             Conoce a la familia Kosmo
           </h2>
-          <p className="text-[16px] text-(--accent-green) md:text-[18px] lg:text-[22px]">
+          <Link
+            to="/servicios"
+            className="w-fit text-[16px] text-(--accent-green) transition-opacity hover:opacity-80 md:text-[18px] lg:text-[22px]"
+          >
             Descubre todos los servicios &gt;
-          </p>
+          </Link>
           <Slider />
         </section>
       </div>

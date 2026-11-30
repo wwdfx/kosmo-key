@@ -43,14 +43,14 @@ function Header() {
         </div>
         <div className="flex flex-1 items-center justify-end gap-3.5 lg:pr-[15px]">
           <button
-            className="cursor-pointer"
+            className="cursor-pointer header-link"
             aria-label="Mi cuenta"
             title="Mi cuenta"
           >
             <User color="white" className="size-7 lg:size-[34px]" />
           </button>
           <button
-            className="cursor-pointer"
+            className="cursor-pointer header-link"
             aria-label="Shopping cart"
             title="Shopping cart"
           >
@@ -66,27 +66,27 @@ function Header() {
         }
       >
         <li>
-          <Link to="/servicios" onClick={closeMenu}>
+          <Link to="/servicios" onClick={closeMenu} className="header-link">
             Servicios
           </Link>
         </li>
         <li>
-          <Link to="/terapias" onClick={closeMenu}>
+          <Link to="/terapias" onClick={closeMenu} className="header-link">
             Terapias
           </Link>
         </li>
         <li>
-          <Link to="/programas" onClick={closeMenu}>
+          <Link to="/programas" onClick={closeMenu} className="header-link">
             Programas
           </Link>
         </li>
         <li>
-          <Link to="/productos" onClick={closeMenu}>
+          <Link to="/productos" onClick={closeMenu} className="header-link">
             Productos
           </Link>
         </li>
         <li>
-          <Link to="/experiencias" onClick={closeMenu}>
+          <Link to="/experiencias" onClick={closeMenu} className="header-link">
             Experiencias
           </Link>
         </li>

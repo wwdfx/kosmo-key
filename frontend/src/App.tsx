@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import { fetchApiHealth } from "./api/client";
 import { HealthResponse } from "./types/api";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import HomePage from "./pages/HomePage";
@@ -17,8 +17,13 @@ import TerminosYCondicionesPage from "./pages/TerminosYCondicionesPage";
 import PoliticaDeCookiesPage from "./pages/PoliticaDeCookiesPage";
 
 export default function App() {
+  const { pathname } = useLocation();
   const [apiHealth, setApiHealth] = useState<HealthResponse | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   useEffect(() => {
     fetchApiHealth()
