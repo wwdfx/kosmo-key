@@ -1,3 +1,19 @@
+# ============================================================================
+#  Kosmo Key — Caddy configuration
+#
+#  Environments
+#    kosmokey.es / www.kosmokey.es   -> production (branch: main)
+#    kosmokey.cloud / www.kosmokey.cloud -> pre-production (branch: test)
+#    :80 (IP access)                 -> pre-production
+#
+#  Killswitch (maintenance mode)
+#    The `deploy/maintenance/<env>.on` marker file is bind-mounted read-only
+#    into this container at /etc/caddy/maintenance. When the marker exists,
+#    the matching site serves deploy/maintenance/maintenance.html and the API
+#    answers 503. No container restart is needed: `caddy reload` is enough.
+#    Toggle it with deploy/killswitch.sh or the "Killswitch" GitHub Action.
+# ============================================================================
+
 # Common security headers snippet
 (security_headers) {
 	header {
@@ -16,11 +32,20 @@ kosmokey.es, www.kosmokey.es {
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 	header X-Kosmo-Environment "production"
 
-	handle /api/* {
-		reverse_proxy kosmo-key-backend:4000
-	}
+	# Killswitch: true only while deploy/maintenance/prod.on exists.
+	@maintApi `file({'root': '/etc/caddy/maintenance', 'try_files': ['prod.on']}) && path('/api/*')`
+	@maintPage `file({'root': '/etc/caddy/maintenance', 'try_files': ['prod.on']}) && !path('/api/*')`
 
-	handle {
+	route {
+		# Suspended: API answers 503, every page shows the maintenance screen.
+		respond @maintApi `{"error":"service_unavailable","message":"Service temporarily unavailable."}` 503
+		rewrite @maintPage /maintenance.html
+		root @maintPage /etc/caddy/maintenance
+		header @maintPage X-Kosmo-Maintenance "1"
+		file_server @maintPage
+
+		# Live.
+		reverse_proxy /api/* kosmo-key-backend:4000
 		reverse_proxy kosmo-key-frontend:80
 	}
 }
@@ -34,11 +59,18 @@ kosmokey.cloud, www.kosmokey.cloud {
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 	header X-Kosmo-Environment "test-preprod"
 
-	handle /api/* {
-		reverse_proxy kosmo-key-test-backend:4000
-	}
+	# Killswitch: true only while deploy/maintenance/test.on exists.
+	@maintApi `file({'root': '/etc/caddy/maintenance', 'try_files': ['test.on']}) && path('/api/*')`
+	@maintPage `file({'root': '/etc/caddy/maintenance', 'try_files': ['test.on']}) && !path('/api/*')`
 
-	handle {
+	route {
+		respond @maintApi `{"error":"service_unavailable","message":"Service temporarily unavailable."}` 503
+		rewrite @maintPage /maintenance.html
+		root @maintPage /etc/caddy/maintenance
+		header @maintPage X-Kosmo-Maintenance "1"
+		file_server @maintPage
+
+		reverse_proxy /api/* kosmo-key-test-backend:4000
 		reverse_proxy kosmo-key-test-frontend:80
 	}
 }
@@ -51,13 +83,20 @@ kosmokey.cloud, www.kosmokey.cloud {
 	import security_headers
 	header X-Kosmo-Environment "test-preprod-ip"
 
-	handle /api/* {
-		reverse_proxy kosmo-key-test-backend:4000 kosmo-key-backend:4000 {
+	# Killswitch: follows the test marker.
+	@maintApi `file({'root': '/etc/caddy/maintenance', 'try_files': ['test.on']}) && path('/api/*')`
+	@maintPage `file({'root': '/etc/caddy/maintenance', 'try_files': ['test.on']}) && !path('/api/*')`
+
+	route {
+		respond @maintApi `{"error":"service_unavailable","message":"Service temporarily unavailable."}` 503
+		rewrite @maintPage /maintenance.html
+		root @maintPage /etc/caddy/maintenance
+		header @maintPage X-Kosmo-Maintenance "1"
+		file_server @maintPage
+
+		reverse_proxy /api/* kosmo-key-test-backend:4000 kosmo-key-backend:4000 {
 			lb_policy first
 		}
-	}
-
-	handle {
 		reverse_proxy kosmo-key-test-frontend:80 kosmo-key-frontend:80 {
 			lb_policy first
 		}

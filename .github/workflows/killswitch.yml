@@ -1,0 +1,70 @@
+name: Killswitch (suspend / restore site)
+
+# Manual, auditable remote killswitch. Requires write access to this repo.
+# Runs deploy/killswitch.sh on the VPS over SSH using the same secrets as deploy.yml.
+#
+# From the GitHub UI:  Actions -> "Killswitch (suspend / restore site)" -> Run workflow
+# From a terminal:     gh workflow run killswitch.yml -f action=enable -f target=prod -f mode=page -f confirm=SUSPEND
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "enable = suspend, disable = restore, status = report only"
+        type: choice
+        options: [status, enable, disable]
+        default: status
+      target:
+        description: "Environment to affect"
+        type: choice
+        options: [prod, test, both]
+        default: prod
+      mode:
+        description: "page = maintenance screen (reversible), down = stop app containers"
+        type: choice
+        options: [page, down]
+        default: page
+      confirm:
+        description: 'Type SUSPEND to enable or RESTORE to disable (ignored for status)'
+        required: true
+        type: string
+
+concurrency:
+  group: kosmo-killswitch
+  cancel-in-progress: false
+
+jobs:
+  killswitch:
+    name: Killswitch ${{ inputs.action }} ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check confirmation token
+        env:
+          ACTION: ${{ inputs.action }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$ACTION" = "enable" ] && [ "$CONFIRM" != "SUSPEND" ]; then
+            echo "::error::Confirmation mismatch. Type SUSPEND to suspend a site."
+            exit 1
+          fi
+          if [ "$ACTION" = "disable" ] && [ "$CONFIRM" != "RESTORE" ]; then
+            echo "::error::Confirmation mismatch. Type RESTORE to bring a site back."
+            exit 1
+          fi
+
+      - name: Run killswitch on KVM1
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          ACTION: ${{ inputs.action }}
+          TARGET: ${{ inputs.target }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new "$VPS_USER@$VPS_HOST" \
+            "bash /opt/kosmo-key/deploy/killswitch.sh '$ACTION' '$TARGET' '$MODE'"
