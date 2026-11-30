@@ -1,4 +1,4 @@
-# Root Caddy reverse proxy for Docker Compose (local/staging)
+# Root Caddy reverse proxy for local/staging Docker Compose & fallback
 :80 {
 	encode zstd gzip
 

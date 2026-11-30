@@ -1,19 +1,31 @@
-# Production Caddyfile with automatic HTTPS via Let's Encrypt
-{$DOMAIN:kosmokey.com} {
+# Shared routing & security snippet for Kosmo Key
+(kosmo_routes) {
 	encode zstd gzip
 
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 
+	# Route all /api/* requests to the Node.js TypeScript backend container
 	handle /api/* {
 		reverse_proxy backend:4000
 	}
 
+	# Route all other requests to the React frontend container
 	handle {
 		reverse_proxy frontend:80
 	}
+}
+
+# Production domains (Caddy automatically provisions Let's Encrypt TLS once DNS points to 179.67.214.26)
+kosmokey.es, www.kosmokey.es {
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	import kosmo_routes
+}
+
+# Fallback HTTP listener on port 80 so http://179.67.214.26 works immediately before domain transfer completes
+:80 {
+	import kosmo_routes
 }
