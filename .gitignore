@@ -17,6 +17,9 @@ yarn-debug.log*
 yarn-error.log*
 *.log
 
+# Killswitch runtime markers (never commit these)
+deploy/maintenance/*.on
+
 # OS & Editor files
 .DS_Store
 Thumbs.db
