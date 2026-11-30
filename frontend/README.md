@@ -53,18 +53,38 @@ All of your code should live inside `frontend/`:
 
 ---
 
-## 4. Git Workflow for Trainee
+## 4. Git Workflow & Environments (`test` vs `main`)
 
-1. Create a feature branch from `main` for each task:
+We use two live environments with automatic CI/CD deployment from GitHub Actions:
+
+| Branch | Environment | Live Domain | Purpose |
+| :--- | :--- | :--- | :--- |
+| **`test`** | **Pre-Production / Staging** | **https://kosmokey.cloud** | All new frontend features, UI updates, and API integrations are merged and tested here first. |
+| **`main`** | **Production** | **https://kosmokey.es** | Stable production release. Only promoted from `test` after review. |
+
+### How to Work as the Frontend Developer:
+
+1. **Sync with the `test` branch** before starting a new task:
    ```bash
-   git checkout -b feat/hero-and-navbar
+   git fetch origin
+   git checkout test
+   git pull origin test
    ```
-2. Commit your changes in clear, small commits:
+2. **Work on your `frontend` branch** (or a feature branch branched off `test`):
+   ```bash
+   git checkout -B frontend
+   ```
+3. **Verify your build locally** before pushing:
+   ```bash
+   cd frontend
+   npm run typecheck
+   npm run build
+   ```
+4. **Push and open a Pull Request into `test`** (not `main`):
    ```bash
    git add frontend/
-   git commit -m "feat(frontend): implement navbar and hero section from Figma"
+   git commit -m "feat(frontend): description of changes"
+   git push -u origin frontend
    ```
-3. Push your branch and open a Pull Request for review:
-   ```bash
-   git push -u origin feat/hero-and-navbar
-   ```
+   - On GitHub, open your Pull Request with **`base: test`** ← **`compare: frontend`**.
+   - As soon as your PR is merged into **`test`**, GitHub Actions automatically builds and deploys it to **https://kosmokey.cloud** within ~40 seconds so you can test it live!

@@ -1,18 +1,19 @@
-name: Deploy to KVM1 Production (kosmokey.es)
+name: Deploy Kosmo Key (test -> kosmokey.cloud | main -> kosmokey.es)
 
 on:
   push:
     branches:
+      - test
       - main
   workflow_dispatch:
 
 concurrency:
-  group: production-deploy
-  cancel-in-progress: true
+  group: kvm1-vps-deploy
+  cancel-in-progress: false
 
 jobs:
   verify-build:
-    name: Typecheck & Build Verification
+    name: Typecheck & Build Verification (${{ github.ref_name }})
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -37,26 +38,43 @@ jobs:
         run: npm run build
 
   deploy:
-    name: Deploy via SSH to KVM1 VPS
+    name: Deploy ${{ github.ref_name }} to KVM1 VPS
     needs: verify-build
     runs-on: ubuntu-latest
     steps:
-      - name: Configure SSH key and deploy to VPS
+      - name: Configure SSH key and deploy target environment
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
         run: |
           mkdir -p ~/.ssh
           echo "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new "$VPS_USER@$VPS_HOST" << 'EOF'
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new "$VPS_USER@$VPS_HOST" "DEPLOY_BRANCH=$DEPLOY_BRANCH bash -s" << 'EOF'
             set -e
-            cd /opt/kosmo-key
-            git fetch origin main
-            git reset --hard origin/main
-            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+            docker network inspect kosmo-proxy-net >/dev/null 2>&1 || docker network create kosmo-proxy-net
+
+            if [ "$DEPLOY_BRANCH" = "test" ]; then
+              echo ">>> Deploying PRE-PRODUCTION (test branch) to https://kosmokey.cloud ..."
+              if [ ! -d /opt/kosmo-key-test/.git ]; then
+                rm -rf /opt/kosmo-key-test
+                git clone https://github.com/wwdfx/kosmo-key.git /opt/kosmo-key-test
+              fi
+              cd /opt/kosmo-key-test
+              git fetch origin test
+              git checkout -B test origin/test
+              docker compose -p kosmo-key-test -f docker-compose.test.yml up -d --build --remove-orphans
+            else
+              echo ">>> Deploying PRODUCTION (main branch) to https://kosmokey.es ..."
+              cd /opt/kosmo-key
+              git fetch origin main
+              git checkout -B main origin/main
+              docker compose -p kosmo-key -f docker-compose.prod.yml up -d --build --remove-orphans
+            fi
+
             docker image prune -f
           EOF

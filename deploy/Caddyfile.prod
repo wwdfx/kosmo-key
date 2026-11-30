@@ -1,31 +1,65 @@
-# Shared routing & security snippet for Kosmo Key
-(kosmo_routes) {
-	encode zstd gzip
-
+# Common security headers snippet
+(security_headers) {
 	header {
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
-
-	# Route all /api/* requests to the Node.js TypeScript backend container
-	handle /api/* {
-		reverse_proxy backend:4000
-	}
-
-	# Route all other requests to the React frontend container
-	handle {
-		reverse_proxy frontend:80
-	}
 }
 
-# Production domains (Caddy automatically provisions Let's Encrypt TLS once DNS points to 179.67.214.26)
+# ============================================================================
+# 1. PRODUCTION ENVIRONMENT (branch: main) -> kosmokey.es
+# ============================================================================
 kosmokey.es, www.kosmokey.es {
+	encode zstd gzip
+	import security_headers
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-	import kosmo_routes
+	header X-Kosmo-Environment "production"
+
+	handle /api/* {
+		reverse_proxy kosmo-key-backend:4000
+	}
+
+	handle {
+		reverse_proxy kosmo-key-frontend:80
+	}
 }
 
-# Fallback HTTP listener on port 80 so http://179.67.214.26 works immediately before domain transfer completes
+# ============================================================================
+# 2. PRE-PRODUCTION TEST ENVIRONMENT (branch: test) -> kosmokey.cloud
+# ============================================================================
+kosmokey.cloud, www.kosmokey.cloud {
+	encode zstd gzip
+	import security_headers
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	header X-Kosmo-Environment "test-preprod"
+
+	handle /api/* {
+		reverse_proxy kosmo-key-test-backend:4000
+	}
+
+	handle {
+		reverse_proxy kosmo-key-test-frontend:80
+	}
+}
+
+# ============================================================================
+# 3. IP FALLBACK (:80 -> http://179.67.214.26 serves Pre-Production Test)
+# ============================================================================
 :80 {
-	import kosmo_routes
+	encode zstd gzip
+	import security_headers
+	header X-Kosmo-Environment "test-preprod-ip"
+
+	handle /api/* {
+		reverse_proxy kosmo-key-test-backend:4000 kosmo-key-backend:4000 {
+			lb_policy first
+		}
+	}
+
+	handle {
+		reverse_proxy kosmo-key-test-frontend:80 kosmo-key-frontend:80 {
+			lb_policy first
+		}
+	}
 }

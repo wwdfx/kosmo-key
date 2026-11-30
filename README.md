@@ -105,9 +105,21 @@ Open `http://localhost:5173` in your browser. Vite is already configured to prox
 
 ---
 
-## 5. Running with Docker & Caddy
+## 5. Environments & CI/CD Deployment (`kosmokey.cloud` & `kosmokey.es`)
 
-To build and test the full containerized stack locally (Frontend + Backend + Caddy Reverse Proxy):
+Every push or Pull Request merge to `test` or `main` triggers the GitHub Actions pipeline ([`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)), which runs `npm run typecheck && npm run build` and deploys via SSH to our KVM1 server:
+
+| Git Branch | Environment | Live URL | Compose File |
+| :--- | :--- | :--- | :--- |
+| **`test`** | **Pre-Production (Staging)** | **https://kosmokey.cloud** | [`docker-compose.test.yml`](./docker-compose.test.yml) (`/opt/kosmo-key-test`) |
+| **`main`** | **Production** | **https://kosmokey.es** | [`docker-compose.prod.yml`](./docker-compose.prod.yml) (`/opt/kosmo-key`) |
+
+- **Frontend Trainee Workflow**: Branch from `test` and open all Pull Requests targeting **`test`** (`base: test` ← `compare: frontend`). Merging into `test` deploys automatically to **https://kosmokey.cloud**.
+- **Production Promotion**: Once verified on `https://kosmokey.cloud`, `test` is merged into `main` to deploy to **https://kosmokey.es**.
+
+### Running Locally with Docker & Caddy
+
+To build and test the containerized stack locally:
 
 ```bash
 docker compose up --build
