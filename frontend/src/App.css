@@ -42,6 +42,7 @@
     font-stretch: expanded;
     letter-spacing: 0.05em;
     -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
   }
 
   h1,
@@ -50,7 +51,8 @@
   h4,
   h5,
   h6,
-  p {
+  p,
+  li {
     letter-spacing: 0.05em;
   }
 }
@@ -58,14 +60,22 @@
 /* Components */
 
 @layer components {
+  /* Header */
+
+  .header-link {
+    @apply transition-opacity duration-200 hover:opacity-70;
+  }
+
+  /* Footer */
+
+  .footer-link {
+    @apply w-fit text-[14px] lg:text-[20px] transition-colors duration-300 hover:text-(--accent-green);
+  }
+
   /* Servicios Page */
 
   .split-section {
     @apply grid grid-cols-1 md:h-[480px] md:grid-cols-2 lg:h-[720px];
-  }
-
-  .service-button {
-    @apply px-2 py-2.5 text-[13px] border-(--accent-green)/50! bg-(--accent-green)/10! text-(--accent-green) hover:bg-(--accent-green)/20! hover:border-(--accent-green)! active:bg-(--accent-green)/30!;
   }
 
   /* Therapy Page */
@@ -98,7 +108,49 @@
     @apply flex flex-col gap-2 md:gap-6 text-[14px] leading-6 md:text-[16px] md:leading-[2] lg:text-[20px];
   }
 
-  .therapy-button {
-    @apply self-center px-6.75 py-2.5 text-[13px] uppercase border-(--accent-green)/50! bg-(--accent-green)/10! text-(--accent-green) hover:bg-(--accent-green)/20! hover:border-(--accent-green)! active:bg-(--accent-green)/30!;
+  /* Programas Page */
+
+  .program-card {
+    @apply mx-auto w-full max-w-[1236px] bg-black/95;
+  }
+
+  .program-banner {
+    @apply relative flex h-[120px] flex-col items-center justify-center px-4 text-center md:h-[179px];
+  }
+
+  .program-img {
+    @apply absolute inset-0 h-full w-full object-cover;
+  }
+
+  .program-title {
+    @apply relative text-[24px] font-bold uppercase leading-[1.5] [text-shadow:0_4px_4px_rgba(0,0,0,0.45)] md:text-[32px] lg:text-[40px];
+  }
+
+  .program-subtitle {
+    @apply relative text-[14px] uppercase md:text-[18px] leading-[1.875] [text-shadow:0_4px_4px_rgba(0,0,0,0.25)] lg:text-[32px];
+  }
+
+  .program-body {
+    @apply grid grid-cols-1 gap-8 px-5 py-8 md:grid-cols-2 md:gap-23 md:px-10 lg:px-12.5 lg:py-9;
+  }
+
+  .program-text {
+    @apply flex flex-col gap-10 text-[14px] leading-6 md:text-[16px] lg:text-[18px] lg:leading-[1.67];
+  }
+
+  .program-heading {
+    @apply font-bold uppercase;
+  }
+
+  .program-includes-title {
+    @apply mb-7.5 text-[13px] font-bold uppercase text-(--accent-green) leading-6 lg:leading-[2.5] md:text-[16px];
+  }
+
+  .program-list {
+    @apply flex flex-col gap-1 text-[13px] leading-6 md:text-[14px] lg:text-[16px];
+  }
+
+  .program-button-box {
+    @apply flex justify-center px-5 pb-8 lg:pb-14;
   }
 }

@@ -16,7 +16,7 @@ function ServiciosPage() {
             para construir una marca coherente, con propósito y una visión clara
             de hacia dónde quieres llegar.
           </p>
-          <LiquidButton className="service-button">
+          <LiquidButton variant="green" size="service">
             Exploremos tu proyecto
           </LiquidButton>
         </div>
@@ -50,7 +50,7 @@ function ServiciosPage() {
             el presupuesto tras una llamada de diagnóstico y entender qué
             necesitas
           </p>
-          <LiquidButton className="service-button">
+          <LiquidButton variant="green" size="service">
             Impulsa tu negocio
           </LiquidButton>
         </div>
@@ -65,7 +65,7 @@ function ServiciosPage() {
             diferente. Por eso, definimos el presupuesto tras una llamada de
             diagnóstico y entender qué necesitas
           </p>
-          <LiquidButton className="service-button">
+          <LiquidButton variant="green" size="service">
             Demos voz a tu marca
           </LiquidButton>
         </div>
@@ -104,7 +104,7 @@ function ServiciosPage() {
               <p>Precio: 75€</p>
             </div>
           </div>
-          <LiquidButton className="service-button">
+          <LiquidButton variant="green" size="service">
             Agenda tu consultoría
           </LiquidButton>
         </div>

@@ -27,7 +27,9 @@ function TerapiasPage() {
                 <p>Precio: 70 €.</p>
               </div>
             </div>
-            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+            <LiquidButton className="mx-auto" variant="green" size="therapy">
+              Reservar
+            </LiquidButton>
           </div>
           <div className="therapy-image order-1 md:order-2">
             <img
@@ -61,7 +63,9 @@ function TerapiasPage() {
                 <p>Precio: 77€</p>
               </div>
             </div>
-            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+            <LiquidButton className="mx-auto" variant="green" size="therapy">
+              Reservar
+            </LiquidButton>
           </div>
         </section>
         <section className="therapy-card">
@@ -77,7 +81,9 @@ function TerapiasPage() {
                 <p>Precio: 80 €.</p>
               </div>
             </div>
-            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+            <LiquidButton className="mx-auto" variant="green" size="therapy">
+              Reservar
+            </LiquidButton>
           </div>
           <div className="therapy-image order-1 md:order-2">
             <img
@@ -111,7 +117,9 @@ function TerapiasPage() {
                 <p>Precio: 70 €.</p>
               </div>
             </div>
-            <LiquidButton className="therapy-button">Reservar</LiquidButton>
+            <LiquidButton className="mx-auto" variant="green" size="therapy">
+              Reservar
+            </LiquidButton>
           </div>
         </section>
       </div>
