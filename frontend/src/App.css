@@ -1,25 +1,5 @@
 @import "tailwindcss";
 
-/* Fonts */
-
-@font-face {
-  font-display: swap;
-  font-family: "Nunito Sans";
-  font-style: normal;
-  font-weight: 400;
-  src: url("./assets/fonts/nunito-sans-v19-latin_latin-ext-regular.woff2")
-    format("woff2");
-}
-
-@font-face {
-  font-display: swap;
-  font-family: "Nunito Sans";
-  font-style: normal;
-  font-weight: 700;
-  src: url("./assets/fonts/nunito-sans-v19-latin_latin-ext-700.woff2")
-    format("woff2");
-}
-
 /* Theme */
 
 :root {
@@ -27,6 +7,8 @@
   --text-primary: #ffffff;
   --text-muted: rgba(255, 255, 255, 0.68);
   --accent-green: #b0ff32;
+  --font-sans-expanded: "Nunito Sans", sans-serif;
+  --font-display: "Red Hat Display", sans-serif;
 }
 
 /* Base */
@@ -38,8 +20,9 @@
     padding: 0;
     background-color: var(--bg-primary);
     color: var(--text-primary);
-    font-family: "Nunito Sans", sans-serif;
-    font-stretch: expanded;
+    font-family: var(--font-sans-expanded);
+    font-variation-settings: "YTLC" 500, "wdth" 125;
+    font-stretch: 125%;
     letter-spacing: 0.05em;
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
@@ -49,8 +32,10 @@
   input,
   select,
   textarea {
-    font-family: inherit;
-    letter-spacing: inherit;
+    font-family: var(--font-sans-expanded);
+    font-variation-settings: "YTLC" 500, "wdth" 125;
+    font-stretch: 125%;
+    letter-spacing: 0.05em;
   }
 
   h1,
@@ -63,6 +48,123 @@
   li {
     letter-spacing: 0.05em;
   }
+}
+
+.font-redhat {
+  font-family: var(--font-display);
+  font-variation-settings: normal;
+  font-stretch: 100%;
+}
+
+/* Figma Pill Buttons (Diagonal Glass Rim + Organic Moss Interior for Green Variant) */
+
+.kosmo-pill-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  overflow: hidden;
+  cursor: pointer;
+  font-family: var(--font-sans-expanded);
+  font-variation-settings: "YTLC" 500, "wdth" 125;
+  font-stretch: 125%;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  border: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.kosmo-pill-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0.08) 62%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.kosmo-pill-default {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(12, 12, 12, 0.38) 0%,
+    rgba(0, 0, 0, 0.68) 100%
+  );
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  color: #ffffff;
+}
+
+.kosmo-pill-default:hover {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(10, 10, 10, 0.78) 100%
+  );
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+}
+
+.kosmo-pill-green {
+  background-color: rgba(12, 22, 6, 0.82);
+  color: var(--accent-green);
+}
+
+.kosmo-pill-green::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(176, 255, 50, 0.14) 38%,
+    rgba(176, 255, 50, 0.14) 62%,
+    rgba(255, 255, 255, 0.45) 100%
+  );
+}
+
+.kosmo-pill-green:hover {
+  box-shadow: 0 0 22px rgba(176, 255, 50, 0.18), 0 6px 20px rgba(0, 0, 0, 0.6);
+  transform: translateY(-1px);
+}
+
+/* Figma Input Pill Container (Newsletter & Experiencias) */
+
+.kosmo-email-pill {
+  position: relative;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.kosmo-email-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.1) 42%,
+    rgba(255, 255, 255, 0.1) 58%,
+    rgba(255, 255, 255, 0.42) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 /* Components */
@@ -83,17 +185,17 @@
   /* Servicios Page */
 
   .split-section {
-    @apply grid grid-cols-1 md:h-[480px] md:grid-cols-2 lg:h-[720px];
+    @apply grid grid-cols-1 md:h-[480px] md:grid-cols-2 lg:h-[484px];
   }
 
   /* Therapy Page */
 
   .therapy-card {
-    @apply grid grid-cols-1 md:min-h-[320px] md:grid-cols-[1fr_260px] lg:min-h-[452px] lg:grid-cols-[1fr_34%];
+    @apply grid grid-cols-1 md:min-h-[320px] md:grid-cols-[1fr_280px] lg:min-h-[452px] lg:grid-cols-[1fr_424px];
   }
 
   .therapy-image {
-    @apply relative h-[220px] overflow-hidden md:h-auto;
+    @apply relative h-[240px] overflow-hidden md:h-auto;
   }
 
   .therapy-img {
@@ -101,29 +203,29 @@
   }
 
   .therapy-title {
-    @apply absolute inset-0 flex items-center px-4 text-[18px] font-bold leading-[2.5] md:text-[20px] lg:text-[24px];
+    @apply absolute inset-0 flex items-center px-5 uppercase font-bold leading-[1.3] [text-shadow:0_4px_8px_rgba(0,0,0,0.55)];
   }
 
   .therapy-text-box {
-    @apply flex flex-col justify-center gap-6 bg-black px-3 py-5 md:py-10 md:px-6 lg:gap-9 lg:px-9;
+    @apply flex flex-col justify-between gap-6 bg-black px-5 py-7 md:py-10 md:px-8 lg:py-12 lg:px-11;
   }
 
   .therapy-info {
-    @apply flex flex-col gap-5 lg:gap-12.5;
+    @apply flex flex-col gap-5 lg:gap-8;
   }
 
   .therapy-text {
-    @apply flex flex-col gap-2 md:gap-6 text-[14px] leading-6 md:text-[16px] md:leading-[2] lg:text-[20px];
+    @apply flex flex-col gap-1 text-[14px] leading-7 md:text-[16px] md:leading-[1.9] lg:text-[20px] lg:leading-[2];
   }
 
   /* Programas Page */
 
   .program-card {
-    @apply mx-auto w-full max-w-[1236px] bg-black/95;
+    @apply mx-auto w-full max-w-[1236px] bg-black/90;
   }
 
   .program-banner {
-    @apply relative flex h-[120px] flex-col items-center justify-center px-4 text-center md:h-[179px];
+    @apply relative flex h-[132px] flex-col items-center justify-center px-4 text-center md:h-[179px];
   }
 
   .program-img {
@@ -131,52 +233,52 @@
   }
 
   .program-title {
-    @apply relative text-[24px] font-bold uppercase leading-[1.5] [text-shadow:0_4px_4px_rgba(0,0,0,0.45)] md:text-[32px] lg:text-[40px];
+    @apply relative text-[24px] font-bold uppercase leading-[1.4] tracking-[0.05em] [text-shadow:0_4px_4px_rgba(0,0,0,0.6)] md:text-[32px] lg:text-[40px];
   }
 
   .program-subtitle {
-    @apply relative text-[14px] uppercase md:text-[18px] leading-[1.875] [text-shadow:0_4px_4px_rgba(0,0,0,0.25)] lg:text-[32px];
+    @apply relative text-[14px] font-normal uppercase leading-[1.6] tracking-[0.05em] [text-shadow:0_4px_4px_rgba(0,0,0,0.35)] md:text-[20px] lg:text-[32px];
   }
 
   .program-body {
-    @apply grid grid-cols-1 gap-8 px-5 py-8 md:grid-cols-2 md:gap-23 md:px-10 lg:px-12.5 lg:py-9;
+    @apply grid grid-cols-1 gap-8 px-6 py-8 md:grid-cols-2 md:gap-16 md:px-12 lg:gap-24 lg:px-18 lg:py-10;
   }
 
   .program-text {
-    @apply flex flex-col gap-10 text-[14px] leading-6 md:text-[16px] lg:text-[18px] lg:leading-[1.67];
+    @apply flex flex-col gap-7 text-[14px] font-normal leading-[1.7] md:text-[16px] lg:text-[18px] lg:leading-[1.67];
   }
 
   .program-heading {
-    @apply font-bold uppercase;
+    @apply text-[15px] font-normal uppercase md:text-[17px] lg:text-[18px];
   }
 
   .program-includes-title {
-    @apply mb-7.5 text-[13px] font-bold uppercase text-(--accent-green) leading-6 lg:leading-[2.5] md:text-[16px];
+    @apply mb-5 text-[14px] font-normal uppercase text-(--accent-green) leading-[1.8] md:text-[15px] lg:text-[16px];
   }
 
   .program-list {
-    @apply flex flex-col gap-1 text-[13px] leading-6 md:text-[14px] lg:text-[16px];
+    @apply flex flex-col gap-1.5 text-[13px] font-normal leading-[1.85] md:text-[14px] lg:text-[16px] lg:leading-[1.875];
   }
 
   .program-button-box {
-    @apply flex justify-center px-5 pb-8 lg:pb-14;
+    @apply flex justify-center px-5 pb-9 lg:pb-12;
   }
 
   /* Productos Page */
 
   .product-card {
-    @apply mx-auto flex max-w-[642px] flex-col items-center gap-6.5 bg-[#0d0d0d] px-6 py-4.5 text-center lg:h-[680px];
+    @apply mx-auto flex w-full max-w-[642px] flex-col items-center justify-between gap-5 bg-[#0b0b0b] px-6 py-5 text-center transition-colors duration-300 hover:bg-[#111111] lg:min-h-[666px];
   }
 
   .product-image {
-    @apply aspect-[593/330] object-cover;
+    @apply aspect-[593/330] w-full object-cover transition-transform duration-500 group-hover:scale-[1.015];
   }
 
   .product-title {
-    @apply text-[20px] font-bold uppercase md:text-[24px];
+    @apply text-[20px] font-bold uppercase tracking-[0.02em] md:text-[24px];
   }
 
   .product-text {
-    @apply text-[14px] font-bold md:text-[16px];
+    @apply max-w-[574px] text-[14px] font-bold leading-[1.45] tracking-[0.02em] md:text-[16px];
   }
 }

@@ -1,14 +1,17 @@
 import { useEffect } from "react";
 import "./App.css";
 import { Routes, Route, useLocation } from "react-router-dom";
+import { CartProvider } from "./context/CartContext";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import CartDrawer from "./components/CartDrawer";
 import HomePage from "./pages/HomePage";
 import ServiciosPage from "./pages/ServiciosPage";
 import TerapiasPage from "./pages/TerapiasPage";
 import ProgramasPage from "./pages/ProgramasPage";
 import ProductosPage from "./pages/ProductosPage";
 import ExperienciasPage from "./pages/ExperienciasPage";
+import CheckoutResultPage from "./pages/CheckoutResultPage";
 import AvisoLegalPage from "./pages/AvisoLegalPage";
 import PoliticaDePrivacidadPage from "./pages/PoliticaDePrivacidadPage";
 import TerminosYCondicionesPage from "./pages/TerminosYCondicionesPage";
@@ -22,8 +25,9 @@ export default function App() {
   }, [pathname]);
 
   return (
-    <>
+    <CartProvider>
       <Header />
+      <CartDrawer />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/servicios" element={<ServiciosPage />} />
@@ -31,6 +35,14 @@ export default function App() {
         <Route path="/programas" element={<ProgramasPage />} />
         <Route path="/productos" element={<ProductosPage />} />
         <Route path="/experiencias" element={<ExperienciasPage />} />
+        <Route
+          path="/checkout/success"
+          element={<CheckoutResultPage outcome="success" />}
+        />
+        <Route
+          path="/checkout/cancel"
+          element={<CheckoutResultPage outcome="cancel" />}
+        />
         <Route path="/aviso-legal" element={<AvisoLegalPage />} />
         <Route
           path="/politica-de-privacidad"
@@ -46,6 +58,6 @@ export default function App() {
         />
       </Routes>
       <Footer />
-    </>
+    </CartProvider>
   );
 }

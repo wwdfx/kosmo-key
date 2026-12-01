@@ -16,7 +16,12 @@ function PoliticaDePrivacidadPage() {
               Dirección: CWEP2184 Compass Building, Al Shohada Road, AL Hamra
               Industrial Zone-FZ, Ras Al Khaimah, Ras Al Khaimah, UAE
             </p>
-            <p>Mail: ingo@kosmokey.es</p>
+            <p>
+              Mail:{" "}
+              <a href="mailto:info@kosmokey.es" className="underline">
+                info@kosmokey.es
+              </a>
+            </p>
           </div>
         </section>
         <section className="flex flex-col gap-2">

@@ -97,26 +97,31 @@ function TeamModal({ member, onClose }: TeamModalProps) {
               <div className="aspect-[9/10] w-full rounded-3xl bg-gray-300" />
             )}
           </div>
-          <div className="flex flex-col justify-center gap-5">
+          <div className="flex flex-col justify-center gap-6">
             <h3
-              className={`text-[14px] uppercase leading-6 md:text-[18px] ${reveal(0).className}`}
+              className={`font-redhat text-[15px] uppercase leading-6 md:text-[18px] ${reveal(0).className}`}
               style={reveal(0).style}
             >
               {member.title ?? member.name}
             </h3>
             {member.bio && (
               <p
-                className={`text-[18px] leading-8 md:text-[20px] ${reveal(1).className}`}
+                className={`font-redhat text-[17px] leading-8 md:text-[20px] md:leading-9 ${reveal(1).className}`}
                 style={reveal(1).style}
               >
                 {member.bio}
               </p>
             )}
             <div
-              className={`self-center ${reveal(2).className}`}
+              className={`self-center pt-2 ${reveal(2).className}`}
               style={reveal(2).style}
             >
-              <LiquidButton variant="green" size="md" onClick={goToPage}>
+              <LiquidButton
+                variant="green"
+                size="md"
+                className="uppercase"
+                onClick={goToPage}
+              >
                 {pages[member.page].label}
               </LiquidButton>
             </div>

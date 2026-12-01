@@ -29,6 +29,12 @@ const experienceWaitlist: Array<{
   createdAt: string;
 }> = [];
 
+const newsletterSubscribers: Array<{
+  id: string;
+  email: string;
+  createdAt: string;
+}> = [];
+
 /**
  * Full catalog overview endpoint: GET /api/catalog
  */
@@ -180,7 +186,8 @@ export function listProgramas(_req: Request, res: Response): void {
 }
 
 export function getProgramaById(req: Request, res: Response): void {
-  const key = String(req.params.id || '').toLowerCase();
+  const rawKey = String(req.params.id || '').toLowerCase();
+  const key = rawKey === 'origen' ? 'programa-origen' : rawKey;
   const programa = KOSMO_PROGRAMS.find(
     (p) => p.id.toLowerCase() === key || p.slug.toLowerCase() === key
   );
@@ -268,6 +275,43 @@ export function joinExperienciasWaitlist(req: Request, res: Response): void {
   res.status(201).json({
     message: 'Te has unido a la lista prioritaria de Experiencias Kosmo Key.',
     registration: entry,
+  });
+}
+
+/**
+ * Newsletter signup: POST /api/newsletter
+ */
+export function subscribeNewsletter(req: Request, res: Response): void {
+  const { email } = req.body as { email?: string };
+
+  if (!email || !email.includes('@')) {
+    res.status(400).json({
+      error: 'Por favor introduce un email válido.',
+    });
+    return;
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const existing = newsletterSubscribers.find((s) => s.email === normalizedEmail);
+  if (existing) {
+    res.status(200).json({
+      message: 'Ya formas parte de la newsletter de Kosmo Key.',
+      subscription: existing,
+    });
+    return;
+  }
+
+  const record = {
+    id: `nl-${Date.now().toString().slice(-6)}`,
+    email: normalizedEmail,
+    createdAt: new Date().toISOString(),
+  };
+
+  newsletterSubscribers.unshift(record);
+
+  res.status(201).json({
+    message: 'Suscripción confirmada. Gracias por unirte a Kosmo Key.',
+    subscription: record,
   });
 }
 

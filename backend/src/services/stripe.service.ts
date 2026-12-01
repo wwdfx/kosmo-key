@@ -40,8 +40,9 @@ export function resolveCatalogItem(
   const quantity = Math.max(1, Math.floor(Number(input.quantity) || 1));
 
   if (input.itemType === 'programa') {
+    const progKey = key === 'origen' ? 'programa-origen' : key;
     const prog = KOSMO_PROGRAMS.find(
-      (p) => p.id.toLowerCase() === key || p.slug.toLowerCase() === key
+      (p) => p.id.toLowerCase() === progKey || p.slug.toLowerCase() === progKey
     );
     if (!prog) return null;
     return {

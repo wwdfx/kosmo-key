@@ -11,7 +11,7 @@ export const env = {
   STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY || '',
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
 
-  // Calendly booking URLs
+  // Calendly booking URLs (each therapy has its own dedicated Calendly URL)
   CALENDLY_BASE_URL:
     process.env.CALENDLY_BASE_URL || 'https://calendly.com/kosmokey',
   CALENDLY_CONSULTING_URL:
@@ -19,7 +19,19 @@ export const env = {
     'https://calendly.com/kosmokey/consultoria-personalizada',
   CALENDLY_THERAPY_DEFAULT_URL:
     process.env.CALENDLY_THERAPY_DEFAULT_URL ||
-    'https://calendly.com/kosmokey/sesion-terapia',
+    'https://calendly.com/deliasteegmann/biodescodificacion',
+  CALENDLY_BIODESCODIFICACION_URL:
+    process.env.CALENDLY_BIODESCODIFICACION_URL ||
+    'https://calendly.com/deliasteegmann/biodescodificacion',
+  CALENDLY_CONSTELACIONES_URL:
+    process.env.CALENDLY_CONSTELACIONES_URL ||
+    'https://calendly.com/kosmokey/constelaciones-cuanticas',
+  CALENDLY_RESPIRACION_URL:
+    process.env.CALENDLY_RESPIRACION_URL ||
+    'https://calendly.com/kosmokey/respiracion-conectada',
+  CALENDLY_MEDITACION_URL:
+    process.env.CALENDLY_MEDITACION_URL ||
+    'https://calendly.com/janatransition/60min',
 };
 
 export const isStripeConfigured = Boolean(

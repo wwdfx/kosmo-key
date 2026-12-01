@@ -7,6 +7,7 @@ import Lluis from "../assets/images/team/LluisEspinosa.jpg";
 import Fernando from "../assets/images/team/FernandoRespira.jpg";
 import Jana from "../assets/images/team/JanaTransition.jpg";
 import Delia from "../assets/images/team/DeliaSteegmann.jpg";
+import Laura from "../assets/images/team/LauraKattar.png";
 
 export const pages = {
   servicios: { label: "Servicios", to: "/servicios" },
@@ -113,5 +114,6 @@ export const team: TeamMember[] = [
     title: "Laura Kattar",
     page: "programas",
     bio: "Instructora de yoga, especializada en ayuno consciente, bienestar integral y equilibrio cuerpo-mente.",
+    image: Laura,
   },
 ];

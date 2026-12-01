@@ -1,10 +1,22 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Logo from "../assets/icons/logo.svg";
 import { User, ShoppingBag, Menu, X } from "lucide-react";
+import { useCart } from "../context/CartContext";
+
+const navItems = [
+  { label: "Servicios", to: "/servicios" },
+  { label: "Terapias", to: "/terapias" },
+  { label: "Programas", to: "/programas" },
+  { label: "Productos", to: "/productos" },
+  { label: "Experiencias", to: "/experiencias" },
+];
 
 function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { totalCount, openCart } = useCart();
 
   function openMenu() {
     setIsMenuOpen(true);
@@ -15,11 +27,12 @@ function Header() {
   }
 
   return (
-    <header className="flex flex-col gap-2.5 px-5 py-6 md:px-8 lg:px-[50px] lg:py-10">
+    <header className="flex flex-col gap-3 px-5 py-6 md:px-8 lg:px-[50px] lg:py-9">
       <div className="flex items-center justify-between">
         <div className="flex flex-1">
           {isMenuOpen ? (
             <button
+              type="button"
               className="cursor-pointer lg:hidden"
               onClick={closeMenu}
               aria-label="Cerrar menú"
@@ -28,6 +41,7 @@ function Header() {
             </button>
           ) : (
             <button
+              type="button"
               className="cursor-pointer lg:hidden"
               onClick={openMenu}
               aria-label="Abrir menú"
@@ -37,24 +51,37 @@ function Header() {
           )}
         </div>
         <div>
-          <Link to="/">
+          <Link to="/" onClick={closeMenu}>
             <img src={Logo} alt="Kosmo Key" className="mx-auto w-fit" />
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-end gap-3.5 lg:pr-[15px]">
           <button
+            type="button"
+            onClick={() => navigate("/programas")}
             className="cursor-pointer header-link"
-            aria-label="Mi cuenta"
-            title="Mi cuenta"
+            aria-label="Programas y cuenta"
+            title="Programas"
           >
-            <User color="white" className="size-7 lg:size-[34px]" />
+            <User color="white" strokeWidth={1.5} className="size-6 lg:size-7" />
           </button>
           <button
-            className="cursor-pointer header-link"
-            aria-label="Shopping cart"
-            title="Shopping cart"
+            type="button"
+            onClick={openCart}
+            className="relative cursor-pointer header-link"
+            aria-label="Cesta de compra"
+            title="Cesta de compra"
           >
-            <ShoppingBag color="white" className="size-6 lg:size-7" />
+            <ShoppingBag
+              color="white"
+              strokeWidth={1.5}
+              className="size-6 lg:size-7"
+            />
+            {totalCount > 0 && (
+              <span className="absolute -right-2 -top-1.5 flex size-4.5 items-center justify-center rounded-full bg-(--accent-green) text-[10px] font-bold text-black">
+                {totalCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -65,31 +92,22 @@ function Header() {
             : "hidden text-[12px] uppercase lg:flex lg:justify-between lg:gap-2"
         }
       >
-        <li>
-          <Link to="/servicios" onClick={closeMenu} className="header-link">
-            Servicios
-          </Link>
-        </li>
-        <li>
-          <Link to="/terapias" onClick={closeMenu} className="header-link">
-            Terapias
-          </Link>
-        </li>
-        <li>
-          <Link to="/programas" onClick={closeMenu} className="header-link">
-            Programas
-          </Link>
-        </li>
-        <li>
-          <Link to="/productos" onClick={closeMenu} className="header-link">
-            Productos
-          </Link>
-        </li>
-        <li>
-          <Link to="/experiencias" onClick={closeMenu} className="header-link">
-            Experiencias
-          </Link>
-        </li>
+        {navItems.map((item) => {
+          const isActive = pathname === item.to;
+          return (
+            <li key={item.to}>
+              <Link
+                to={item.to}
+                onClick={closeMenu}
+                className={`header-link ${
+                  isActive ? "text-(--accent-green)" : "text-white"
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </header>
   );

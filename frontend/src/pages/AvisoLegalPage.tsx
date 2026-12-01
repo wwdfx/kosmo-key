@@ -97,12 +97,12 @@ function AvisoLegalPage() {
           <p>
             La web{" "}
             <a
-              href="https://www.auranovatech.com"
+              href="https://www.kosmokey.es"
               target="_blank"
               rel="noopener noreferrer"
               className="underline"
             >
-              www.auranovatech.com
+              www.kosmokey.es
             </a>{" "}
             cumple con:
           </p>

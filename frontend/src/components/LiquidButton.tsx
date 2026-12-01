@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
-import LiquidGlass from "liquid-glass-react";
+import heroBg from "../assets/images/backgrounds/hero-bg.jpg";
 
 interface LiquidButtonProps {
   children: ReactNode;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
+  href?: string;
+  target?: string;
+  rel?: string;
   className?: string;
   ariaLabel?: string;
+  type?: "button" | "submit" | "reset";
+  disabled?: boolean;
   variant?: "default" | "green";
   size?:
     | "sm"
@@ -19,79 +24,79 @@ interface LiquidButtonProps {
     | "avisadme";
 }
 
-const variants = {
-  default: "border-white/10 text-white hover:bg-white/5",
-  green:
-    "border-(--accent-green)/50 bg-(--accent-green)/10 text-(--accent-green) hover:border-(--accent-green) hover:bg-(--accent-green)/20 active:bg-(--accent-green)/30",
+const sizes: Record<NonNullable<LiquidButtonProps["size"]>, string> = {
+  sm: "h-[41px] min-w-[168px] px-6 text-[13px] font-normal",
+  md: "h-[41px] min-w-[140px] px-7 text-[13px] font-normal",
+  service: "h-[41px] min-w-[202px] px-6 text-[13px] font-normal",
+  therapy: "h-[41px] min-w-[140px] px-7 text-[13px] font-normal uppercase",
+  program: "h-[41px] min-w-[140px] px-7 text-[13px] font-normal uppercase",
+  product:
+    "h-[52px] min-w-[230px] px-7 text-[15px] font-bold md:h-[59px] md:min-w-[255px] md:px-9 md:text-[16px]",
+  avisadme: "h-[38px] min-w-[136px] px-6 text-[13px] font-normal",
+  lg: "h-[58px] px-8 text-[16px] font-normal uppercase md:h-[74px] md:px-12 md:text-[18px] lg:h-[92px] lg:min-w-[454px] lg:px-14 lg:text-[22px]",
+  icon: "size-[36px] lg:size-[42px] p-0",
 };
-
-const glass = {
-  default: { blurAmount: 0.03, saturation: 140, displacementScale: 60 },
-  green: { blurAmount: 0.02, saturation: 160, displacementScale: 40 },
-};
-
-const sizes = {
-  sm: "px-6 py-3 text-[13px]",
-  md: "px-8.5 py-3 text-[13px]",
-  service: "px-4 py-2 text-[13px]",
-  therapy: "px-6.75 py-2.5 text-[13px] uppercase",
-  program: "px-7.5 py-4 text-[13px] uppercase",
-  product: "px-8 py-3 text-[14px] font-bold md:px-13 md:py-5 md:text-[16px]",
-  avisadme: "px-5 py-3.5 md:px-8 text-[13px]",
-  lg: "px-8 py-4 text-[16px] uppercase md:px-10 md:py-5 md:text-[18px] lg:px-16 lg:py-8.5 lg:text-[22px]",
-  icon: "flex size-12 items-center justify-center",
-};
-
-const supportsLiquidGlass =
-  typeof navigator !== "undefined" &&
-  /chrome|chromium|edg/i.test(navigator.userAgent) &&
-  !/firefox|fxios|edgios|iphone|ipad|ipod/i.test(navigator.userAgent);
 
 export function LiquidButton({
   children,
   onClick,
+  href,
+  target,
+  rel,
   className = "",
   ariaLabel,
+  type = "button",
+  disabled = false,
   variant = "default",
   size = "sm",
 }: LiquidButtonProps) {
-  const buttonClass = `whitespace-nowrap rounded-full border transition duration-300 ${variants[variant]} ${sizes[size]}`;
+  const variantClass =
+    variant === "green" ? "kosmo-pill-green" : "kosmo-pill-default";
+  const pillClass = `kosmo-pill-btn ${variantClass} ${sizes[size]} disabled:cursor-not-allowed disabled:opacity-50`;
 
-  if (!supportsLiquidGlass) {
+  const innerContent = (
+    <>
+      {variant === "green" && (
+        <span
+          aria-hidden="true"
+          style={{ backgroundImage: `url(${heroBg})` }}
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35 brightness-75 saturate-150"
+        />
+      )}
+      <span className="relative z-10 inline-flex items-center justify-center gap-2">
+        {children}
+      </span>
+    </>
+  );
+
+  if (href) {
     return (
-      <div className={`inline-block ${className}`}>
-        <button
+      <div className={`inline-flex ${className}`}>
+        <a
+          href={href}
+          target={target}
+          rel={rel ?? (target === "_blank" ? "noopener noreferrer" : undefined)}
           onClick={onClick}
           aria-label={ariaLabel}
-          className={`cursor-pointer backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] ${buttonClass}`}
+          className={pillClass}
         >
-          {children}
-        </button>
+          {innerContent}
+        </a>
       </div>
     );
   }
 
   return (
-    <div className={`relative inline-block ${className}`}>
-      <LiquidGlass
-        cornerRadius={999}
-        padding="0px"
-        aberrationIntensity={2}
-        elasticity={0}
-        {...glass[variant]}
-        style={{ position: "absolute", top: "50%", left: "50%" }}
+    <div className={`inline-flex ${className}`}>
+      <button
+        type={type}
+        disabled={disabled}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        className={pillClass}
       >
-        <button
-          onClick={onClick}
-          aria-label={ariaLabel}
-          className={`cursor-pointer ${buttonClass}`}
-        >
-          {children}
-        </button>
-      </LiquidGlass>
-      <span aria-hidden="true" className={`invisible block ${buttonClass}`}>
-        {children}
-      </span>
+        {innerContent}
+      </button>
     </div>
   );
 }

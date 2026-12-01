@@ -10,7 +10,7 @@ import {
 
 /**
  * TEAM ("La Familia Kosmo")
- * Matches the 9 team members displayed in the frontend Slider component.
+ * Matches all 10 team members displayed in the frontend Slider component & Figma.
  */
 export const KOSMO_TEAM: TeamMember[] = [
   {
@@ -28,7 +28,7 @@ export const KOSMO_TEAM: TeamMember[] = [
     name: 'Sylvia Gon',
     role: 'Diseño de marca y presencia digital',
     bio: 'Directora creativa y diseñadora de experiencias sensoriales y digitales para marcas con propósito.',
-    specialties: ['Identidad Visual', 'Presencia Digital', 'Sensory Kit'],
+    specialties: ['Identidad Visual', 'Presencia Digital', 'Kit Sensorial'],
     calendlyUrl: `${env.CALENDLY_BASE_URL}/sylvia-gon`,
   },
   {
@@ -53,7 +53,7 @@ export const KOSMO_TEAM: TeamMember[] = [
     name: 'Ani Basualdo',
     role: 'Terapia integral y automatización de procesos',
     bio: 'Terapeuta integral que une el acompañamiento humano con la organización y fluidez de sistemas.',
-    specialties: ['Terapia Integral', 'Acompañamiento Holístico'],
+    specialties: ['Terapia Integral', 'Acompañamiento Holístico', 'The Source'],
     calendlyUrl: `${env.CALENDLY_BASE_URL}/ani-basualdo`,
   },
   {
@@ -71,7 +71,7 @@ export const KOSMO_TEAM: TeamMember[] = [
     name: 'Fernando Respira',
     role: 'Instructor de breathwork y bienestar metabólico',
     bio: 'Facilitador de Respiración Conectada y protocolos de regulación fisiológica y salud metabólica.',
-    specialties: ['Respiración Conectada', 'Breathwork', 'Bienestar Metabólico'],
+    specialties: ['Respiración Conectada', 'Breathwork', 'Inner Space'],
     calendlyUrl: `${env.CALENDLY_BASE_URL}/fernando-respira`,
   },
   {
@@ -80,27 +80,32 @@ export const KOSMO_TEAM: TeamMember[] = [
     name: 'Jana Transition',
     role: 'Facilitadora de meditación y transformación energética',
     bio: 'Guía de Meditación Cuántica y procesos de transformación energética e integración interior.',
-    specialties: ['Meditación Cuántica', 'Transformación Energética'],
-    calendlyUrl: `${env.CALENDLY_BASE_URL}/jana-transition`,
+    specialties: ['Meditación Cuántica', 'Transformación Energética', 'The Sanctuary'],
+    calendlyUrl: env.CALENDLY_MEDITACION_URL,
+  },
+  {
+    id: 'team-delia',
+    slug: 'delia-steegmann',
+    name: 'Delia Steegmann',
+    role: 'Terapeuta de biodescodificación y transgeneracional',
+    bio: 'Especialista en transgeneracional y memoria familiar. Acompaña procesos individuales para comprender las lealtades invisibles, los conflictos heredados y su influencia en nuestras relaciones.',
+    specialties: ['Biodescodificación', 'Transgeneracional', 'Memoria Familiar'],
+    calendlyUrl: env.CALENDLY_BIODESCODIFICACION_URL,
   },
   {
     id: 'team-laura',
     slug: 'laura-kattar',
     name: 'Laura Kattar',
-    role: 'Especialista en yoga y en bienestar integral',
-    bio: 'Instructora de yoga terapéutico y prácticas de presencia corporal para el equilibrio físico y emocional.',
-    specialties: ['Yoga Integral', 'Presencia Corporal'],
+    role: 'Guía de ayuno consciente y procesos depurativos',
+    bio: 'Acompaño procesos de depuración y transformación personal a través del ayuno consciente, el movimiento y el cuidado integral del cuerpo, facilitando experiencias para reconectar con el bienestar, la claridad y la vitalidad.',
+    specialties: ['Ayuno Consciente', 'Procesos Depurativos', 'Metamorfosis'],
     calendlyUrl: `${env.CALENDLY_BASE_URL}/laura-kattar`,
   },
 ];
 
 /**
  * 1. SERVICIOS (/api/servicios)
- * Aligns 1:1 with the 4 sections on ServiciosPage.tsx:
- * - Kosmo Architecture
- * - Digitalización de Negocio
- * - Estrategia Redes Sociales
- * - Consultoría Personalizada (Connected to Calendly)
+ * Aligns 1:1 with the 4 sections on ServiciosPage.tsx
  */
 export const KOSMO_SERVICES: ServiceItem[] = [
   {
@@ -121,7 +126,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     leadFacilitators: ['Ona di Stefano', 'Sylvia Gon'],
     actionType: 'CALENDLY',
     calendlyUrl: env.CALENDLY_CONSULTING_URL,
-    ctaText: 'Agendar sesión estratégica',
+    ctaText: 'Exploremos tu proyecto',
   },
   {
     id: 'srv-digitalizacion-negocio',
@@ -141,7 +146,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     leadFacilitators: ['Viktor Ihnatiev', 'Sylvia Gon', 'Ani Basualdo'],
     actionType: 'CALENDLY',
     calendlyUrl: env.CALENDLY_CONSULTING_URL,
-    ctaText: 'Solicitar diagnóstico digital',
+    ctaText: 'Impulsa tu negocio',
   },
   {
     id: 'srv-estrategia-redes-sociales',
@@ -161,7 +166,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     leadFacilitators: ['Ona di Stefano', 'Daniela Rojas', 'Sylvia Gon'],
     actionType: 'CALENDLY',
     calendlyUrl: env.CALENDLY_CONSULTING_URL,
-    ctaText: 'Impulsar mis redes sociales',
+    ctaText: 'Demos voz a tu marca',
   },
   {
     id: 'srv-consultoria-personalizada',
@@ -189,8 +194,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
 
 /**
  * 2. TERAPIAS (/api/terapias)
- * Landing page catalog for therapy sessions connected to Calendly.
- * Matches the 4 sections on TerapiasPage.tsx.
+ * Matches the 4 sections on TerapiasPage.tsx
  */
 export const KOSMO_THERAPIES: TherapySession[] = [
   {
@@ -201,22 +205,22 @@ export const KOSMO_THERAPIES: TherapySession[] = [
     shortDescription:
       'Comprende tu historia personal y familiar, explora la dimensión emocional de tus síntomas y enfermedades e identifica los patrones inconscientes que condicionan tu vida.',
     fullDescription:
-      'Acompañamiento terapéutico individual con Lluís Espinosa para identificar las memorias emocionales y programas transgeneracionales que condicionan tu bienestar actual, integrando recursos prácticos de toma de conciencia y liberación.',
-    facilitatorName: 'Lluís Espinosa',
-    facilitatorSlug: 'lluis-espinosa',
+      'Acompañamiento terapéutico individual con Delia Steegmann para identificar las memorias emocionales y programas transgeneracionales que condicionan tu bienestar actual, integrando recursos prácticos de toma de conciencia y liberación.',
+    facilitatorName: 'Delia Steegmann',
+    facilitatorSlug: 'delia-steegmann',
     durationMinutes: 80,
     format: 'Online',
     priceEur: 70,
     priceCents: 7000,
     currency: 'EUR',
-    calendlyUrl: `${env.CALENDLY_BASE_URL}/biodescodificacion-lluis`,
-    calendlyEventSlug: 'biodescodificacion-lluis',
+    calendlyUrl: env.CALENDLY_BIODESCODIFICACION_URL,
+    calendlyEventSlug: 'biodescodificacion',
     benefits: [
       'Identificación de patrones inconscientes y lealtades familiares',
       'Comprensión del sentido biológico y emocional de bloqueos recurrentes',
       'Herramientas personalizadas de integración para tu vida diaria',
     ],
-    ctaText: 'Reservar',
+    ctaText: 'RESERVAR',
   },
   {
     id: 'ter-constelaciones',
@@ -230,18 +234,18 @@ export const KOSMO_THERAPIES: TherapySession[] = [
     facilitatorName: 'Lluís Espinosa',
     facilitatorSlug: 'lluis-espinosa',
     durationMinutes: 60,
-    format: 'Online / Presencial',
+    format: 'Online',
     priceEur: 77,
     priceCents: 7700,
     currency: 'EUR',
-    calendlyUrl: `${env.CALENDLY_BASE_URL}/constelaciones`,
-    calendlyEventSlug: 'constelaciones',
+    calendlyUrl: env.CALENDLY_CONSTELACIONES_URL,
+    calendlyEventSlug: 'constelaciones-cuanticas',
     benefits: [
       'Resolución de conflictos vinculares de pareja, familia o trabajo',
       'Liberación de cargas sistémicas heredadas',
       'Reconexión con tu fuerza y claridad para avanzar',
     ],
-    ctaText: 'Reservar',
+    ctaText: 'RESERVAR',
   },
   {
     id: 'ter-respiracion-conectada',
@@ -259,14 +263,14 @@ export const KOSMO_THERAPIES: TherapySession[] = [
     priceEur: 80,
     priceCents: 8000,
     currency: 'EUR',
-    calendlyUrl: `${env.CALENDLY_BASE_URL}/respiracion-conectada`,
+    calendlyUrl: env.CALENDLY_RESPIRACION_URL,
     calendlyEventSlug: 'respiracion-conectada',
     benefits: [
       'Descarga profunda de estrés físico y emocional acumulado',
       'Optimización de la capacidad respiratoria y energía vital',
       'Protocolo práctico de respiración para aplicar en casa',
     ],
-    ctaText: 'Reservar',
+    ctaText: 'RESERVAR',
   },
   {
     id: 'ter-meditacion-cuantica',
@@ -284,139 +288,286 @@ export const KOSMO_THERAPIES: TherapySession[] = [
     priceEur: 70,
     priceCents: 7000,
     currency: 'EUR',
-    calendlyUrl: `${env.CALENDLY_BASE_URL}/meditacion-cuantica`,
-    calendlyEventSlug: 'meditacion-cuantica',
+    calendlyUrl: env.CALENDLY_MEDITACION_URL,
+    calendlyEventSlug: '60min',
     benefits: [
       'Calma mental profunda y reducción de ruido interior',
       'Reprogramación de enfoque e intención consciente',
       'Audio de meditación personalizada para práctica continua',
     ],
-    ctaText: 'Reservar',
+    ctaText: 'RESERVAR',
   },
 ];
 
 /**
  * 3. PROGRAMAS (/api/programas)
- * Sylvia's exact template for PROGRAMA ORIGEN with Lluís Espinosa.
+ * Matches all 5 official programs on ProgramasPage.tsx & Figma (2002:4).
  */
 export const KOSMO_PROGRAMS: ProgramItem[] = [
   {
+    id: 'prog-the-source',
+    slug: 'the-source',
+    title: 'THE SOURCE',
+    subtitle: 'CON ONA DI STEFANO, SYLVIA GON Y ANI BASUALDO',
+    instructorName: 'Ona di Stefano, Sylvia Gon y Ani Basualdo',
+    instructorSlug: 'ona-di-stefano',
+    summary:
+      'Una experiencia de 30 días que integra el desarrollo personal con el crecimiento profesional.',
+    description:
+      'Comprende quién eres como creador de tu proyecto, identifica los bloqueos que condicionan tu relación con el dinero, la visibilidad y las ventas, y obtén herramientas concretas para desarrollar tu marca e impulsar tu negocio.',
+    includes: [
+      'Archivo base: Identificar la fase de salud, las necesidades y los objetivos de tu proyecto',
+      'Herencia invisible: Desmontando los patrones inconscientes y familiares que pueden estar limitando tu crecimiento profesional',
+      'Arquitectura verbal: Deshacer los bloqueos internos que interfieren en tu manera de comunicarte',
+      'Presencia memorable: Definir la presencia digital y el universo visual de tu marca alineada con el propósito de tu negocio',
+      'El puente de valor: Estrategias concretas de digitalización y ventas conscientes',
+      'Alquimia y expansión: Cierre e integración para sostener los cambios y avanzar con claridad en tu proyecto',
+      'Contenido extra: Recursos y herramientas de trabajo, grabaciones de las sesiones, networking entre participantes',
+    ],
+    format: 'Online, grupo reducido (30 días, 6 sesiones)',
+    priceEur: 197,
+    priceCents: 19700,
+    currency: 'EUR',
+    paymentType: 'one_time',
+    priceDisplay: '197€',
+    guaranteeDays: 7,
+    guaranteeText: 'Garantía: 7 días.',
+    ctaText: 'RESERVAR',
+    featured: true,
+    status: 'OPEN',
+  },
+  {
     id: 'prog-origen',
     slug: 'programa-origen',
-    title: 'PROGRAMA ORIGEN',
-    subtitle: 'Programa de Biodescodificación con Lluís Espinosa',
+    title: 'ORIGEN',
+    subtitle: 'CON LLUÍS ESPINOSA',
     instructorName: 'Lluís Espinosa',
     instructorSlug: 'lluis-espinosa',
     summary:
-      'Un viaje de autoconocimiento y aprendizaje para explorar tu historia familiar, comprender la influencia del inconsciente e identificar los patrones que se repiten en tu vida.',
+      'Comprende tu historia personal y familiar, explora la dimensión emocional de tus síntomas y enfermedades e identifica los patrones inconscientes que condicionan tu vida.',
     description:
-      'Integra herramientas de Biodescodificación para tu desarrollo personal y el acompañamiento de otras personas.',
+      'Adquiere herramientas para aplicar este conocimiento tanto en el ámbito personal como profesional.',
     includes: [
-      '8 sesiones online en directo con Lluís.',
-      'Formación teórica completa.',
-      'Sesiones grupales de preguntas y resolución de dudas.',
-      'Prácticas entre compañeros.',
-      'Sesiones terapéuticas reales grabadas.',
-      'E-books y material descargable.',
-      'Acompañamiento durante el programa.',
-      '3 años de acceso a la plataforma.',
-      'Diploma acreditativo de participación.',
+      '8 encuentros online con el mentor',
+      'Formación teórica completa',
+      'Sesiones de resolución de preguntas',
+      'Prácticas entre compañeros',
+      'Sesiones terapéuticas reales grabadas',
+      'Ejercicios individuales en grupo',
+      'E-books y material didáctico',
+      'Acompañamiento durante los 6 meses, acceso a la plataforma durante 3 años',
+      'Diploma acreditativo',
     ],
-    format: 'online, en grupo reducido.',
+    format: 'Online, grupo reducido (6 meses)',
     priceEur: 799,
     priceCents: 79900,
     currency: 'EUR',
     paymentType: 'one_time',
-    priceDisplay: '799 € en pago único',
+    priceDisplay: '799 €',
     guaranteeDays: 7,
     guaranteeText: 'Garantía: 7 días.',
-    ctaText: 'Inscríbete en ORIGEN.',
+    ctaText: 'RESERVAR',
     featured: true,
+    status: 'OPEN',
+  },
+  {
+    id: 'prog-the-sanctuary',
+    slug: 'the-sanctuary',
+    title: 'THE SANCTUARY',
+    subtitle: 'CON JANA TRANSITION',
+    instructorName: 'Jana Transition',
+    instructorSlug: 'jana-transition',
+    summary:
+      'Una experiencia inmersiva de meditación consciente a través del sonido, las frecuencias y la visualización.',
+    description:
+      'Un viaje hacia tu espacio interno, amplía tu percepción y reconecta con la totalidad de lo que eres.',
+    includes: [
+      'Acceso a la membresía: 21 días de experiencia guiada',
+      'Meditaciones con sonido inmersivo: Frecuencias sonoras y visualizaciones conscientes',
+      'Chat de apoyo',
+      'Acceso en cualquier momento: Avanza libremente el contenido',
+    ],
+    format: 'Online (21 días)',
+    priceEur: 340,
+    priceCents: 34000,
+    currency: 'EUR',
+    paymentType: 'one_time',
+    priceDisplay: '340 €',
+    guaranteeDays: 7,
+    guaranteeText: 'Garantía: 7 días.',
+    ctaText: 'COMPRAR',
+    featured: false,
+    status: 'OPEN',
+  },
+  {
+    id: 'prog-metamorfosis',
+    slug: 'metamorfosis',
+    title: 'METAMORFOSIS',
+    subtitle: 'CON LAURA KATTAR',
+    instructorName: 'Laura Kattar',
+    instructorSlug: 'laura-kattar',
+    summary:
+      'Una experiencia de transformación física y emocional a través del ayuno consciente, la respiración y el movimiento.',
+    description:
+      'Comprende tu relación con la alimentación, conecta con tu cuerpo y adquiere herramientas para transformar tus hábitos y cuidar tu bienestar.',
+    includes: [
+      '7 días de ayuno líquido guiado: 7 plantillas con menús pre y post ayuno',
+      '7 vídeos de movimiento consciente',
+      'Guía de alimentación líquida: plantas e infusiones',
+      'Workbook y diario de integración',
+      'Acompañamiento diario: Grupo privado de WhatsApp',
+      'Recetas: Cristales de Agua y Bebida Isotónica',
+    ],
+    format: 'Online (7 días)',
+    priceEur: 180,
+    priceCents: 18000,
+    currency: 'EUR',
+    paymentType: 'one_time',
+    priceDisplay: '180 €',
+    guaranteeDays: 7,
+    guaranteeText: 'Garantía: 7 días.',
+    ctaText: 'RESERVAR',
+    featured: false,
+    status: 'OPEN',
+  },
+  {
+    id: 'prog-inner-space',
+    slug: 'inner-space',
+    title: 'INNER SPACE',
+    subtitle: 'CON FERNANDO RESPIRA',
+    instructorName: 'Fernando Respira',
+    instructorSlug: 'fernando-respira',
+    summary:
+      'Un programa que integra la biodescodificación emocional y la respiración consciente para explorar tu espacio interno.',
+    description:
+      'Comprende los conflictos o patrones que se expresan en tu vida, conectar el origen, tu vitalidad y abrir nuevas comprensiones de ti.',
+    includes: [
+      '1 sesión individual de biodescodificación al inicio',
+      '2 sesiones grupales de respiración consciente',
+      '1 sesión individual de biodescodificación al finalizar el proceso',
+      'Herramientas para integrar lo experimentado en tu vida cotidiana',
+    ],
+    format: 'Online (4 sesiones)',
+    priceEur: 370,
+    priceCents: 37000,
+    currency: 'EUR',
+    paymentType: 'one_time',
+    priceDisplay: '370 €',
+    guaranteeDays: 7,
+    guaranteeText: 'Garantía: 7 días.',
+    ctaText: 'RESERVAR',
+    featured: false,
     status: 'OPEN',
   },
 ];
 
 /**
  * 4. PRODUCTOS (/api/productos)
- * E-commerce base for the "Productos" page with Stripe payment options,
- * featuring Sylvia's Sensory Kit, digital e-books, and therapy bundles.
+ * Matches all 4 official physical wellness & creator kits from Figma & PDF modals.
  */
 export const KOSMO_PRODUCTS: ProductItem[] = [
   {
-    id: 'prod-sylvia-sensory-kit',
-    slug: 'sylvias-sensory-kit',
-    title: "SYLVIA'S SENSORY KIT",
-    subtitle: 'Kit sensorial de conexión, presencia y ritual diario por Sylvia Gon',
+    id: 'prod-kit-sensorial',
+    slug: 'kit-sensorial',
+    title: 'KIT SENSORIAL',
+    subtitle: 'Envío incluido en el precio',
     description:
-      'Una experiencia física y sensorial curada por Sylvia Gon para anclar momentos de pausa, creatividad y reconexión en tu espacio cotidiano. Incluye elementos botánicos, aromáticos y guía de rituales conscientes.',
+      'Una colección de piezas sensoriales elaboradas en bioplástico para explorar, manipular, estimular los sentidos y mejorar la concentración a través del juego y el movimiento.',
     productType: 'physical',
-    priceEur: 145,
-    priceCents: 14500,
+    priceEur: 35,
+    priceCents: 3500,
     currency: 'EUR',
-    priceDisplay: '145 €',
+    priceDisplay: '35€',
     inStock: true,
-    stockCount: 20,
+    stockCount: 30,
     requiresShipping: true,
     status: 'AVAILABLE',
     creatorName: 'Sylvia Gon',
     highlights: [
-      'Edición limitada curada artesanalmente por Sylvia Gon',
-      'Elementos aromáticos, táctiles y guía impresa de rituales sensoriales',
-      'Acceso a audio-guía de inmersión sensorial',
-      'Envío incluido en península',
+      'Estrella sonora: un fidget táctil y auditivo que invita a explorar sensaciones y mantener las manos en movimiento.',
+      'Slug articulado: una figura flexible y moldeable que combina una experiencia táctil dinámica con un sonido que evoca a la naturaleza.',
+      'Cubo infinito: movimientos repetitivos y fluidos que ayudan a canalizar la inquietud y favorecer la concentración.',
+      'Tiburón ballena: una figura flexible con segmentos móviles que invita a explorar el movimiento y el sonido puedes usarla de llavero.',
+      'Nudo infinito: una pieza manipulable que invita a jugar con las manos, explorar formas y liberar tensión.',
     ],
   },
   {
-    id: 'prod-bono-terapia-3',
-    slug: 'pack-3-sesiones-terapia',
-    title: 'PACK 3 SESIONES DE TERAPIA',
-    subtitle: 'Bono de acompañamiento terapéutico (Biodescodificación, Breathwork o Meditación)',
+    id: 'prod-kit-meditation',
+    slug: 'kit-meditation',
+    title: 'KIT MEDITATION',
+    subtitle: 'Envío incluido en el precio',
     description:
-      'Pack de 3 sesiones individuales a elegir entre nuestros terapeutas de Kosmo Key para sostener un proceso profundo de transformación con tarifa reducida y reserva prioritaria en Calendly.',
-    productType: 'therapy_bundle',
-    priceEur: 235,
-    priceCents: 23500,
+      'Una selección de elementos pensados para acompañar tus momentos de meditación, facilitar la conexión contigo mismo y crear un ambiente propicio para la calma y la presencia.',
+    productType: 'physical',
+    priceEur: 95,
+    priceCents: 9500,
     currency: 'EUR',
-    priceDisplay: '235 € (Pack 3 sesiones)',
+    priceDisplay: '95€',
     inStock: true,
-    requiresShipping: false,
+    stockCount: 25,
+    requiresShipping: true,
     status: 'AVAILABLE',
-    creatorName: 'Equipo Terapéutico Kosmo Key',
+    creatorName: 'Jana Transition',
     highlights: [
-      '3 sesiones individuales de 60 minutos con tu terapeuta elegido',
-      'Enlace directo a Calendly tras el pago para agendar tus horarios',
-      'Validez de 6 meses desde la fecha de compra',
+      'Auriculares con cancelación de ruido, audio inmersivo y batería de larga duración para que nada interrumpa tus sesiones de meditación.',
+      'Roll on olfativo de aceite lavanda bio para calmar tu estrés.',
+      'Antifaz térmico que brinda alivio natural fatiga visual y ayuda a entrar en un estado profundo de meditación.',
+      'Atado de salvia con flores secas de siete colores que representan los chakras para conectar directamente con tu interior.',
     ],
-    calendlyUrl: env.CALENDLY_THERAPY_DEFAULT_URL,
   },
   {
-    id: 'prod-ebook-transgeneracional',
-    slug: 'ebook-mapa-transgeneracional',
-    title: 'E-BOOK: MAPA TRANSGENERACIONAL',
-    subtitle: 'Guía práctica de auto-indagación familiar por Lluís Espinosa',
+    id: 'prod-kit-creator',
+    slug: 'kit-creator',
+    title: 'KIT CREATOR',
+    subtitle: 'Envío incluido en el precio',
     description:
-      'Manual digital descargable con ejercicios prácticos para construir y analizar tu árbol genealógico, detectar repeticiones y preparar tu camino hacia la Biodescodificación.',
-    productType: 'digital',
-    priceEur: 39,
-    priceCents: 3900,
+      'Un conjunto de herramientas diseñadas para dar vida a tus proyectos en redes sociales, facilitar la creación de contenido y ayudarte a comunicar tus ideas con mayor calidad y profesionalidad.',
+    productType: 'physical',
+    priceEur: 115,
+    priceCents: 11500,
     currency: 'EUR',
-    priceDisplay: '39 €',
+    priceDisplay: '115€',
     inStock: true,
-    requiresShipping: false,
+    stockCount: 20,
+    requiresShipping: true,
     status: 'AVAILABLE',
-    creatorName: 'Lluís Espinosa',
+    creatorName: 'Daniela Rojas & Ona di Stefano',
     highlights: [
-      'Descarga digital inmediata en formato PDF interactivo',
-      'Plantillas de árbol transgeneracional y ejercicios guiados',
-      'Introducción perfecta al Programa ORIGEN',
+      'Antorcha led para teléfono para mejorar la iluminación de tu contenido.',
+      'Pantalla monitor de selfie inalámbrica para que puedas grabar con tu cámara trasera y no perder nada.',
+      'Micrófono inalámbrico compatible con iPhone y Android conexión tipo C para tener el mejor sonido.',
+      'Trípode extensible y mando para teléfono para poder grabarte tanto en interior y exteriores garantizando un buen encuadre.',
+    ],
+  },
+  {
+    id: 'prod-kit-ayuno',
+    slug: 'kit-ayuno',
+    title: 'KIT AYUNO',
+    subtitle: 'Envío incluido en el precio',
+    description:
+      'Una selección de elementos para acompañar tu programa de ayuno, fomentar hábitos conscientes y convertir el proceso en una experiencia de cuidado y conexión contigo mismo.',
+    productType: 'physical',
+    priceEur: 65,
+    priceCents: 6500,
+    currency: 'EUR',
+    priceDisplay: '65€',
+    inStock: true,
+    stockCount: 25,
+    requiresShipping: true,
+    status: 'AVAILABLE',
+    creatorName: 'Laura Kattar',
+    highlights: [
+      'Cofre 6 flores (hibisco, caléndula, rosa, jazmín y saúco) con té verde para acompañar el ayuno.',
+      'Botella con generador de agua de hidrógeno para un agua que mejora tu bienestar interno.',
+      'Cristales de aventurina verde para deshacerte del malestar creciendo tu energía y fuerza interna.',
+      'Limpiador de lengua con estuche de viaje para librar a tu boca de bacterias indeseadas y del mal aliento, aportando bienestar bucal.',
     ],
   },
 ];
 
 /**
  * 5. EXPERIENCIAS (/api/experiencias)
- * Currently TBD — structured so the trainee can render an upcoming experiences view
- * and capture waitlist signups.
+ * Currently TBD — captures priority waitlist signups.
  */
 export const KOSMO_EXPERIENCES: ExperienceItem[] = [
   {
@@ -429,6 +580,6 @@ export const KOSMO_EXPERIENCES: ExperienceItem[] = [
     location: 'Por confirmar (TBD)',
     dateDisplay: 'Próximamente (TBD)',
     status: 'TBD',
-    ctaText: 'Unirme a la lista de espera',
+    ctaText: 'Avisadme',
   },
 ];

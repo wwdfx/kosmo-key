@@ -5,8 +5,28 @@ import theSanctuaryImg from "../assets/images/programas/the-sanctuary.jpg";
 import metamorfosisImg from "../assets/images/programas/metamorfosis.jpg";
 import innerSpaceImg from "../assets/images/programas/inner-space.jpg";
 import LiquidButton from "../components/LiquidButton";
+import { useCart } from "../context/CartContext";
 
 function ProgramasPage() {
+  const { addItem } = useCart();
+
+  function reserveProgram(
+    slug: string,
+    title: string,
+    subtitle: string,
+    priceEur: number,
+    image: string
+  ) {
+    addItem({
+      itemType: "programa",
+      itemId: slug,
+      title,
+      subtitle,
+      priceEur,
+      image,
+    });
+  }
+
   return (
     <main
       style={{
@@ -84,18 +104,31 @@ function ProgramasPage() {
           </p>
         </div>
         <div className="program-button-box">
-          <LiquidButton variant="green" size="program">
+          <LiquidButton
+            variant="green"
+            size="program"
+            onClick={() =>
+              reserveProgram(
+                "the-source",
+                "THE SOURCE",
+                "Con Ona di Stefano, Sylvia Gon y Ani Basualdo",
+                197,
+                theSourceImg
+              )
+            }
+          >
             Reservar
           </LiquidButton>
         </div>
       </section>
-      <div className="flex flex-col gap-10 px-5 py-10 md:px-25 lg:gap-15 lg:py-23">
+
+      <div className="flex flex-col gap-10 px-5 py-10 md:px-12 lg:gap-15 lg:px-25 lg:py-23">
         <section className="program-card">
           <div className="program-banner">
             <img src={origenImg} alt="Origen" className="program-img" />
-            <div className="absolute inset-0 bg-black/30 z-[1]" />
+            <div className="absolute inset-0 z-[1] bg-black/30" />
             <h2 className="program-title z-[2]">Origen</h2>
-            <p className="program-subtitle z-[2]">Con Lluis Espinosa</p>
+            <p className="program-subtitle z-[2]">Con Lluís Espinosa</p>
           </div>
           <div className="program-body">
             <div className="program-text">
@@ -134,11 +167,24 @@ function ProgramasPage() {
             </div>
           </div>
           <div className="program-button-box">
-            <LiquidButton variant="green" size="program">
+            <LiquidButton
+              variant="green"
+              size="program"
+              onClick={() =>
+                reserveProgram(
+                  "programa-origen",
+                  "ORIGEN",
+                  "Con Lluís Espinosa",
+                  799,
+                  origenImg
+                )
+              }
+            >
               Reservar
             </LiquidButton>
           </div>
         </section>
+
         <section className="program-card">
           <div className="program-banner">
             <img
@@ -179,11 +225,24 @@ function ProgramasPage() {
             </div>
           </div>
           <div className="program-button-box">
-            <LiquidButton variant="green" size="program">
-              Reservar
+            <LiquidButton
+              variant="green"
+              size="program"
+              onClick={() =>
+                reserveProgram(
+                  "the-sanctuary",
+                  "THE SANCTUARY",
+                  "Con Jana Transition",
+                  340,
+                  theSanctuaryImg
+                )
+              }
+            >
+              Comprar
             </LiquidButton>
           </div>
         </section>
+
         <section className="program-card">
           <div className="program-banner">
             <img
@@ -227,11 +286,24 @@ function ProgramasPage() {
             </div>
           </div>
           <div className="program-button-box">
-            <LiquidButton variant="green" size="program">
+            <LiquidButton
+              variant="green"
+              size="program"
+              onClick={() =>
+                reserveProgram(
+                  "metamorfosis",
+                  "METAMORFOSIS",
+                  "Con Laura Kattar",
+                  180,
+                  metamorfosisImg
+                )
+              }
+            >
               Reservar
             </LiquidButton>
           </div>
         </section>
+
         <section className="program-card">
           <div className="program-banner">
             <img
@@ -276,7 +348,19 @@ function ProgramasPage() {
             </div>
           </div>
           <div className="program-button-box">
-            <LiquidButton variant="green" size="program">
+            <LiquidButton
+              variant="green"
+              size="program"
+              onClick={() =>
+                reserveProgram(
+                  "inner-space",
+                  "INNER SPACE",
+                  "Con Fernando Respira",
+                  370,
+                  innerSpaceImg
+                )
+              }
+            >
               Reservar
             </LiquidButton>
           </div>

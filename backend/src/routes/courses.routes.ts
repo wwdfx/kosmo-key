@@ -16,6 +16,7 @@ import {
   listTerapias,
   scheduleViaCalendly,
   submitServiceInquiry,
+  subscribeNewsletter,
 } from '../controllers/catalog.controller.js';
 import {
   createCheckoutSessionHandler,
@@ -66,6 +67,10 @@ router.get('/experiencias', listExperiencias);
 router.post('/experiencias/waitlist', joinExperienciasWaitlist);
 router.get('/experiences', listExperiencias);
 router.post('/priority-access', joinExperienciasWaitlist);
+
+// Newsletter
+router.post('/newsletter', subscribeNewsletter);
+router.post('/newsletter/subscribe', subscribeNewsletter);
 
 // 6. Calendly Scheduling (Consultoría Personalizada & Terapias)
 router.get('/calendly/links', getCalendlyLinks);

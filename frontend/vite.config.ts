@@ -10,7 +10,7 @@ export default defineConfig({
     proxy: {
       "/api": {
         target:
-          process.env.VITE_BACKEND_PROXY_TARGET || "http://localhost:4000",
+          process.env.VITE_BACKEND_PROXY_TARGET || "http://127.0.0.1:4000",
         changeOrigin: true,
       },
     },
