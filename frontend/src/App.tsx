@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import "./App.css";
-import { fetchApiHealth } from "./api/client";
-import { HealthResponse } from "./types/api";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import HomePage from "./pages/HomePage";
@@ -17,18 +15,11 @@ import TerminosYCondicionesPage from "./pages/TerminosYCondicionesPage";
 import PoliticaDeCookiesPage from "./pages/PoliticaDeCookiesPage";
 
 export default function App() {
-  const [apiHealth, setApiHealth] = useState<HealthResponse | null>(null);
-  const [apiError, setApiError] = useState<string | null>(null);
+  const { pathname } = useLocation();
 
   useEffect(() => {
-    fetchApiHealth()
-      .then((data) => setApiHealth(data))
-      .catch(() =>
-        setApiError(
-          "Backend API not reachable yet (start backend on port 4000)",
-        ),
-      );
-  }, []);
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <>
@@ -55,11 +46,6 @@ export default function App() {
         />
       </Routes>
       <Footer />
-      <div className="text-center">
-        {apiHealth
-          ? `Backend Status: ${apiHealth.status.toUpperCase()} (${apiHealth.service})`
-          : apiError || "Checking backend API connection..."}
-      </div>
     </>
   );
 }
