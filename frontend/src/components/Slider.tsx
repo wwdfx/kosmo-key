@@ -19,7 +19,7 @@ function Slider() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[320px] md:max-w-[700px] lg:max-w-[1404px]">
+    <div className="mx-auto w-full min-w-0 max-w-[320px] md:max-w-[700px] lg:max-w-[1308px]">
       <Swiper
         onSwiper={(swiper) => (swiperRef.current = swiper)}
         simulateTouch={false}

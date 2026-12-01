@@ -15,6 +15,7 @@ interface LiquidButtonProps {
     | "lg"
     | "icon"
     | "program"
+    | "product"
     | "avisadme";
 }
 
@@ -35,6 +36,7 @@ const sizes = {
   service: "px-4 py-2 text-[13px]",
   therapy: "px-6.75 py-2.5 text-[13px] uppercase",
   program: "px-7.5 py-4 text-[13px] uppercase",
+  product: "px-8 py-3 text-[14px] font-bold md:px-13 md:py-5 md:text-[16px]",
   avisadme: "px-5 py-3.5 md:px-8 text-[13px]",
   lg: "px-8 py-4 text-[16px] uppercase md:px-10 md:py-5 md:text-[18px] lg:px-16 lg:py-8.5 lg:text-[22px]",
   icon: "flex size-12 items-center justify-center",

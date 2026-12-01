@@ -37,7 +37,10 @@ function TerapiasPage() {
               alt="Biodescodificación"
               className="therapy-img"
             />
-            <h2 className="therapy-title justify-center">Biodescodificación</h2>
+            <div className="absolute inset-0 bg-black/10 z-[1]" />
+            <h2 className="therapy-title justify-center z-[2]">
+              Biodescodificación
+            </h2>
           </div>
         </section>
         <section className="therapy-card md:grid-cols-[260px_1fr] lg:grid-cols-[34%_1fr]">
@@ -47,7 +50,8 @@ function TerapiasPage() {
               alt="Constelaciones cuánticas"
               className="therapy-img"
             />
-            <h2 className="therapy-title">Constelaciones cuánticas</h2>
+            <div className="absolute inset-0 bg-black/30 z-[1]" />
+            <h2 className="therapy-title z-[2]">Constelaciones cuánticas</h2>
           </div>
           <div className="therapy-text-box">
             <div className="therapy-info">
@@ -91,7 +95,8 @@ function TerapiasPage() {
               alt="Respiración conectada"
               className="therapy-img"
             />
-            <h2 className="therapy-title justify-center">
+            <div className="absolute inset-0 bg-black/30 z-[1]" />
+            <h2 className="therapy-title justify-center z-[2]">
               Respiración conectada
             </h2>
           </div>

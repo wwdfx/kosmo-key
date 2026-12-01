@@ -31,19 +31,36 @@ function Footer() {
             Instagram
           </a>
         </div>
-        <div className="col-start-2 flex flex-col gap-12.5 uppercase md:col-start-auto">
-          <Link to="/aviso-legal" className="footer-link">
-            Aviso legal
-          </Link>
-          <Link to="/politica-de-privacidad" className="footer-link">
-            Política de privacidad
-          </Link>
-          <Link to="/terminos-y-condiciones" className="footer-link">
-            Términos y condiciones
-          </Link>
-          <Link to="/politica-de-cookies" className="footer-link">
-            Política de Cookies
-          </Link>
+        <div className="flex flex-col gap-12 md:gap-16">
+          <div className="col-start-2 flex flex-col gap-8 md:gap-12 md:col-start-auto">
+            <Link to="/aviso-legal" className="footer-link uppercase">
+              Aviso legal
+            </Link>
+            <Link
+              to="/politica-de-privacidad"
+              className="footer-link uppercase"
+            >
+              Política de privacidad
+            </Link>
+            <Link
+              to="/terminos-y-condiciones"
+              className="footer-link uppercase"
+            >
+              Términos y condiciones
+            </Link>
+          </div>
+          <div className="flex gap-6">
+            <Link to="/politica-de-cookies" className="footer-link">
+              Política de Cookies
+            </Link>
+            <a
+              href="https://sylviagon.com/"
+              className="footer-link"
+              target="_blank"
+            >
+              Site by SYLVIAGON
+            </a>
+          </div>
         </div>
       </div>
     </footer>

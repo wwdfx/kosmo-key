@@ -6,6 +6,7 @@ import Ani from "../assets/images/team/AniBasualdo.jpg";
 import Lluis from "../assets/images/team/LluisEspinosa.jpg";
 import Fernando from "../assets/images/team/FernandoRespira.jpg";
 import Jana from "../assets/images/team/JanaTransition.jpg";
+import Delia from "../assets/images/team/DeliaSteegmann.jpg";
 
 export const pages = {
   servicios: { label: "Servicios", to: "/servicios" },
@@ -103,6 +104,7 @@ export const team: TeamMember[] = [
     title: "Delia Steegmann",
     page: "terapias",
     bio: "Especialista en transgeneracional y memoria familiar. Acompaña procesos individuales para comprender las lealtades invisibles, los conflictos heredados y su influencia en nuestras relaciones.",
+    image: Delia,
   },
   {
     id: 10,

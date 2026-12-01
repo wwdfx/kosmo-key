@@ -1,10 +1,24 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import heroBg from "../assets/images/backgrounds/hero-bg.jpg";
 import myceliumBg from "../assets/images/backgrounds/mycelium-bg.jpg";
+import reviewsBg from "../assets/images/backgrounds/reviews-bg.png";
 import Slider from "../components/Slider";
 import LiquidButton from "../components/LiquidButton";
 
 function HomePage() {
+  const [email, setEmail] = useState("");
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); // Prevents the browser from reloading the page
+
+    await fetch("/api/experiencias/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fullName: "Waitlist User", email }),
+    });
+  }
+
   return (
     <main>
       <section
@@ -52,6 +66,73 @@ function HomePage() {
             Descubre todos los servicios &gt;
           </Link>
           <Slider />
+        </section>
+        <section
+          style={{ backgroundImage: `url(${reviewsBg})` }}
+          className="flex flex-col bg-cover bg-center bg-no-repeat px-5 py-10 md:px-8 md:py-16 lg:px-[50px] lg:py-23"
+        >
+          <h2 className="text-[18px] font-bold uppercase md:text-[20px] lg:text-[28px]">
+            Qué dicen de nosotras
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap- font-size: 23px;">
+            <div>
+              <p>
+                ‘’Tenía el centro lleno, pero no conseguía llegar a fin de mes.
+                Ona y su equipo me ayudaron a cambiar mi forma de entender el
+                valor de mi trabajo y lo que cobraba por él’’.
+                <span className="text-(--accent-green)">
+                  M. S. — Kosmo Architecture
+                </span>
+              </p>
+              <p>
+                ‘’Sabía lo que amaba de mi trabajo, pero no sabía transmitirlo.
+                Sylvia y Ona me ayudaron a encontrar esa claridad y a comunicar
+                desde lo que realmente soy y siento’’.
+                <span className="text-(--accent-green)">
+                  L. C. — Identidad de marca
+                </span>
+              </p>
+            </div>
+            <div>
+              <p>
+                ‘’Pensaba que mi problema era la estrategia. Ona y el equipo
+                Kosmo me ayudaron a identificar lo que realmente me frenaba y a
+                empezar a crecer sin sacrificar mi calidad de vida’’.
+                <span className="text-(--accent-green)">
+                  N. R. — Kosmo Architecture
+                </span>
+              </p>
+              <p>
+                ‘’En una sola sesión entendí qué estaba pasando en mi negocio y
+                en mi manera de actuar. Salí con una claridad increíble para
+                pasar a la acción’’.
+                <span className="text-(--accent-green)">
+                  M. S. — Consultoría de marca
+                </span>
+              </p>
+            </div>
+          </div>
+        </section>
+        <section>
+          <h2>NO TE PIERDAS NADA</h2>
+          <p>Únete a nuestra newletter para no perderte ninguna novedad</p>
+          <form
+            onSubmit={handleSubmit}
+            className="flex w-full max-w-[512px] items-center gap-2 rounded-full border border-white/20 bg-black p-1"
+          >
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="TU EMAIL"
+              aria-label="Email"
+              className="min-w-0 flex-1 bg-transparent px-4 text-[12px] leading-[3.33333] uppercase text-white outline-none placeholder:text-white/70"
+              required
+            />{" "}
+            <LiquidButton variant="green" className="shrink-0 avisadme">
+              Suscribirme
+            </LiquidButton>
+          </form>
         </section>
       </div>
     </main>

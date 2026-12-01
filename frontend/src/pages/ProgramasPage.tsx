@@ -93,8 +93,9 @@ function ProgramasPage() {
         <section className="program-card">
           <div className="program-banner">
             <img src={origenImg} alt="Origen" className="program-img" />
-            <h2 className="program-title">Origen</h2>
-            <p className="program-subtitle">Con Lluis Espinosa</p>
+            <div className="absolute inset-0 bg-black/30 z-[1]" />
+            <h2 className="program-title z-[2]">Origen</h2>
+            <p className="program-subtitle z-[2]">Con Lluis Espinosa</p>
           </div>
           <div className="program-body">
             <div className="program-text">
