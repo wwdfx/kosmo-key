@@ -34,12 +34,15 @@ export const env = {
   ADMIN_JWT_SECRET:
     process.env.ADMIN_JWT_SECRET || 'kosmo-key-change-me-in-production',
 
-  // Calendly booking URLs (each therapy has its own dedicated Calendly URL)
+  // Calendly booking URLs
   CALENDLY_BASE_URL:
     process.env.CALENDLY_BASE_URL || 'https://calendly.com/kosmokey',
+  CALENDLY_SERVICES_URL:
+    process.env.CALENDLY_SERVICES_URL ||
+    'https://calendly.com/onadistefano/tomemos-un-cafe',
   CALENDLY_CONSULTING_URL:
     process.env.CALENDLY_CONSULTING_URL ||
-    'https://calendly.com/kosmokey/consultoria-personalizada',
+    'https://calendly.com/onadistefano/consultoria',
   CALENDLY_THERAPY_DEFAULT_URL:
     process.env.CALENDLY_THERAPY_DEFAULT_URL ||
     'https://calendly.com/deliasteegmann/biodescodificacion',

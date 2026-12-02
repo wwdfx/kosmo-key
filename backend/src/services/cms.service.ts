@@ -216,7 +216,7 @@ export function getDefaultCmsContent(): CmsContent {
           description:
             'Estrategia de marca para dejar de tomar decisiones a ciegas y empieces a construir tu negocio con dirección. Define tu esencia, encuentra tu posicionamiento y descubre qué hace única tu propuesta para construir una marca coherente, con propósito y una visión clara de hacia dónde quieres llegar.',
           ctaLabel: 'Exploremos tu proyecto',
-          calendlyUrl: env.CALENDLY_CONSULTING_URL,
+          calendlyUrl: env.CALENDLY_SERVICES_URL,
           image: '',
           defaultImageKey: 'bg-mycelium',
           layout: 'text-left',
@@ -229,7 +229,7 @@ export function getDefaultCmsContent(): CmsContent {
           description:
             'Transformamos tu negocio en una experiencia digital. Diseñamos tu web, conectamos tus canales digitales y redes sociales para que tu marca gane presencia. Cada proyecto es diferente. Por eso, definimos el presupuesto tras una llamada de diagnóstico y entender qué necesitas',
           ctaLabel: 'Impulsa tu negocio',
-          calendlyUrl: env.CALENDLY_CONSULTING_URL,
+          calendlyUrl: env.CALENDLY_SERVICES_URL,
           image: '',
           defaultImageKey: 'srv-sprout',
           layout: 'image-left',
@@ -242,7 +242,7 @@ export function getDefaultCmsContent(): CmsContent {
           description:
             'Diseñamos una estrategia de comunicación para que tus redes sociales trabajen a favor de tu negocio. Definimos tu mensaje, contenido y dirección creativa para fortalecer tu marca y transformar tu presencia digital en oportunidades de crecimiento. Cada proyecto es diferente. Por eso, definimos el presupuesto tras una llamada de diagnóstico y entender qué necesitas',
           ctaLabel: 'Demos voz a tu marca',
-          calendlyUrl: env.CALENDLY_CONSULTING_URL,
+          calendlyUrl: env.CALENDLY_SERVICES_URL,
           image: '',
           defaultImageKey: 'srv-moss',
           layout: 'text-left',

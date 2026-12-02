@@ -125,7 +125,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     ],
     leadFacilitators: ['Ona di Stefano', 'Sylvia Gon'],
     actionType: 'CALENDLY',
-    calendlyUrl: env.CALENDLY_CONSULTING_URL,
+    calendlyUrl: env.CALENDLY_SERVICES_URL,
     ctaText: 'Exploremos tu proyecto',
   },
   {
@@ -145,7 +145,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     ],
     leadFacilitators: ['Viktor Ihnatiev', 'Sylvia Gon', 'Ani Basualdo'],
     actionType: 'CALENDLY',
-    calendlyUrl: env.CALENDLY_CONSULTING_URL,
+    calendlyUrl: env.CALENDLY_SERVICES_URL,
     ctaText: 'Impulsa tu negocio',
   },
   {
@@ -165,7 +165,7 @@ export const KOSMO_SERVICES: ServiceItem[] = [
     ],
     leadFacilitators: ['Ona di Stefano', 'Daniela Rojas', 'Sylvia Gon'],
     actionType: 'CALENDLY',
-    calendlyUrl: env.CALENDLY_CONSULTING_URL,
+    calendlyUrl: env.CALENDLY_SERVICES_URL,
     ctaText: 'Demos voz a tu marca',
   },
   {

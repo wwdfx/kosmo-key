@@ -22,24 +22,34 @@ function ServiciosPage() {
       {content.servicios.items.map((srv) => {
         const imgSrc = resolveCmsImage(srv.image, srv.defaultImageKey);
         const isTextLeft = srv.layout === "text-left";
-        const ctaButton = (
-          <LiquidButton
-            variant="green"
-            size="service"
-            onClick={() =>
-              setBookingTarget({
-                kind: "servicio",
-                slug: srv.slug,
-                title: srv.title,
-                subtitle: srv.subtitle,
-                durationLabel: srv.durationLabel,
-                priceEur: srv.priceEur,
-              })
-            }
-          >
-            {srv.ctaLabel}
-          </LiquidButton>
-        );
+        const ctaButton =
+          srv.calendlyUrl && srv.calendlyUrl.trim() ? (
+            <LiquidButton
+              variant="green"
+              size="service"
+              href={srv.calendlyUrl.trim()}
+              target="_blank"
+            >
+              {srv.ctaLabel}
+            </LiquidButton>
+          ) : (
+            <LiquidButton
+              variant="green"
+              size="service"
+              onClick={() =>
+                setBookingTarget({
+                  kind: "servicio",
+                  slug: srv.slug,
+                  title: srv.title,
+                  subtitle: srv.subtitle,
+                  durationLabel: srv.durationLabel,
+                  priceEur: srv.priceEur,
+                })
+              }
+            >
+              {srv.ctaLabel}
+            </LiquidButton>
+          );
 
         if (isTextLeft) {
           return (
