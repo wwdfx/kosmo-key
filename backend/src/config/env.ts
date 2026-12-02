@@ -52,7 +52,8 @@ export const env = {
   CALENDLY_CONSTELACIONES_URL:
     process.env.CALENDLY_CONSTELACIONES_URL || '',
   CALENDLY_RESPIRACION_URL:
-    process.env.CALENDLY_RESPIRACION_URL || '',
+    process.env.CALENDLY_RESPIRACION_URL ||
+    'https://calendly.com/onadistefano/respiracion-conectada',
   CALENDLY_MEDITACION_URL:
     process.env.CALENDLY_MEDITACION_URL ||
     'https://calendly.com/janatransition/60min',

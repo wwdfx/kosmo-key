@@ -376,7 +376,7 @@ export const defaultCmsContent: CmsContent = {
         durationLabel: "80 minutos",
         priceEur: 80,
         ctaLabel: "Reservar",
-        calendlyUrl: "",
+        calendlyUrl: "https://calendly.com/onadistefano/respiracion-conectada",
         image: "",
         defaultImageKey: "ter-respiracion",
         layout: "text-left",

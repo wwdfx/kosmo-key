@@ -71,7 +71,9 @@ export const terapias: KosmoTherapy[] = [
     overlayClass: "bg-black/30",
     titleClass:
       "justify-end text-right text-[22px] md:text-[28px] lg:text-[36px]",
-    calendlyUrl: import.meta.env.VITE_CALENDLY_RESPIRACION_URL || undefined,
+    calendlyUrl:
+      import.meta.env.VITE_CALENDLY_RESPIRACION_URL ||
+      "https://calendly.com/onadistefano/respiracion-conectada",
   },
   {
     slug: "meditacion-cuantica",
