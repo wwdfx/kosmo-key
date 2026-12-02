@@ -284,7 +284,15 @@ export async function createStripeCheckoutSession(
             allowed_countries: ['ES', 'PT', 'FR', 'IT', 'DE', 'NL', 'BE', 'GB', 'US'],
           }
         : undefined,
+      payment_intent_data: {
+        metadata: {
+          source: 'kosmokey-web',
+          orderId,
+          customerName: payload.customerName || '',
+        },
+      },
       metadata: {
+        source: 'kosmokey-web',
         orderId,
         customerName: payload.customerName || '',
         calendlyNextStepUrl: calendlyNextStepUrl || '',
@@ -513,29 +521,31 @@ export async function getStripeRevenueSummary(): Promise<StripeRevenueSummary> {
 
   if (stripeClient) {
     try {
-      const [balance, chargesList, sessionsList] = await Promise.all([
-        stripeClient.balance.retrieve(),
+      const [chargesList, sessionsList] = await Promise.all([
         stripeClient.charges.list({ limit: 100 }),
         stripeClient.checkout.sessions.list({ limit: 100 }),
       ]);
 
-      const eurAvailable =
-        balance.available
-          .filter((b) => b.currency.toLowerCase() === 'eur')
-          .reduce((sum, b) => sum + b.amount, 0) / 100;
-      const eurPending =
-        balance.pending
-          .filter((b) => b.currency.toLowerCase() === 'eur')
-          .reduce((sum, b) => sum + b.amount, 0) / 100;
+      // Only include sessions created by this website (tagged with metadata.orderId = "KK-..." or source = "kosmokey-web")
+      const websiteSessions = sessionsList.data.filter(
+        (s) =>
+          s.metadata?.source === 'kosmokey-web' ||
+          Boolean(s.metadata?.orderId && s.metadata.orderId.startsWith('KK-'))
+      );
 
-      // Map payment_intent -> session metadata (orderId, customer email/name)
       const sessionByPi = new Map<
         string,
-        { orderId?: string; email?: string; name?: string }
+        {
+          orderId?: string;
+          email?: string;
+          name?: string;
+          amountTotal: number;
+          created: number;
+        }
       >();
       let pendingSessionsCount = 0;
 
-      for (const s of sessionsList.data) {
+      for (const s of websiteSessions) {
         if (s.status === 'open') pendingSessionsCount++;
         const piId =
           typeof s.payment_intent === 'string'
@@ -546,6 +556,8 @@ export async function getStripeRevenueSummary(): Promise<StripeRevenueSummary> {
             orderId: s.metadata?.orderId,
             email: s.customer_details?.email || s.customer_email || undefined,
             name: s.customer_details?.name || s.metadata?.customerName || undefined,
+            amountTotal: s.amount_total || 0,
+            created: s.created,
           });
         }
       }
@@ -559,19 +571,28 @@ export async function getStripeRevenueSummary(): Promise<StripeRevenueSummary> {
       const payments: ProcessedPaymentItem[] = [];
 
       for (const ch of chargesList.data) {
-        const createdMs = ch.created * 1000;
         const piId =
           typeof ch.payment_intent === 'string'
             ? ch.payment_intent
             : ch.payment_intent?.id;
         const matchedSession = piId ? sessionByPi.get(piId) : undefined;
-        const matchedLocal = matchedSession?.orderId
-          ? ordersStore.get(matchedSession.orderId)
-          : undefined;
+        const isWebsiteCharge =
+          Boolean(matchedSession) ||
+          ch.metadata?.source === 'kosmokey-web' ||
+          Boolean(ch.metadata?.orderId && ch.metadata.orderId.startsWith('KK-'));
 
-        const netCents = ch.paid && ch.status === 'succeeded'
-          ? Math.max(0, ch.amount - ch.amount_refunded)
-          : 0;
+        if (!isWebsiteCharge) {
+          continue;
+        }
+
+        const orderId = matchedSession?.orderId || ch.metadata?.orderId;
+        const createdMs = ch.created * 1000;
+        const matchedLocal = orderId ? ordersStore.get(orderId) : undefined;
+
+        const netCents =
+          ch.paid && ch.status === 'succeeded'
+            ? Math.max(0, ch.amount - ch.amount_refunded)
+            : 0;
 
         let status: ProcessedPaymentItem['status'] = 'PENDING';
         if (ch.refunded) {
@@ -596,24 +617,29 @@ export async function getStripeRevenueSummary(): Promise<StripeRevenueSummary> {
           const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
           const bucket = buckets.get(key);
           if (bucket) {
-            bucket.revenueEur = Math.round((bucket.revenueEur + netCents / 100) * 100) / 100;
+            bucket.revenueEur =
+              Math.round((bucket.revenueEur + netCents / 100) * 100) / 100;
             bucket.count += 1;
           }
         }
 
         const itemDesc = matchedLocal
           ? matchedLocal.items.map((i) => `${i.quantity}× ${i.title}`).join(', ')
-          : ch.description || ch.statement_descriptor || 'Pago Kosmo Key';
+          : ch.description || 'Pedido Web Kosmo Key';
 
         payments.push({
           id: ch.id,
-          orderId: matchedSession?.orderId,
+          orderId,
           customerName:
-            ch.billing_details?.name || matchedSession?.name || undefined,
+            ch.billing_details?.name ||
+            matchedSession?.name ||
+            matchedLocal?.customerName ||
+            undefined,
           customerEmail:
             ch.billing_details?.email ||
             ch.receipt_email ||
             matchedSession?.email ||
+            matchedLocal?.customerEmail ||
             undefined,
           description: itemDesc,
           amountEur: Math.round(ch.amount) / 100,
@@ -640,8 +666,8 @@ export async function getStripeRevenueSummary(): Promise<StripeRevenueSummary> {
         paidCount,
         refundedCount,
         pendingCount: pendingSessionsCount,
-        availableBalanceEur: Math.round(eurAvailable * 100) / 100,
-        pendingBalanceEur: Math.round(eurPending * 100) / 100,
+        availableBalanceEur: 0,
+        pendingBalanceEur: 0,
         monthlyRevenue: Array.from(buckets.values()),
         recentPayments: payments.slice(0, 50),
         syncedAt: new Date().toISOString(),

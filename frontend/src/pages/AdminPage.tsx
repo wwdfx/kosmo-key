@@ -793,18 +793,19 @@ export default function AdminPage() {
                   <div className={cardCls}>
                     <div className="flex items-center justify-between text-white/60">
                       <span className="text-[11px] font-bold uppercase">
-                        Saldo Stripe (EUR)
+                        Últimos 30 Días
                       </span>
                       <Wallet size={16} className="text-(--accent-green)" />
                     </div>
                     <div className="text-[28px] font-bold text-white">
-                      {rev ? formatEur(rev.availableBalanceEur) : "—"}
+                      {rev ? formatEur(rev.last30DaysRevenueEur) : "—"}
                     </div>
                     <p className="text-[12px] text-white/60">
-                      Pendiente de liquidar:{" "}
+                      Hoy:{" "}
                       <span className="text-white">
-                        {rev ? formatEur(rev.pendingBalanceEur) : "—"}
+                        {rev ? formatEur(rev.todayRevenueEur) : "—"}
                       </span>
+                      {" · "}Solo ventas web
                     </p>
                   </div>
                 </div>
@@ -963,7 +964,7 @@ export default function AdminPage() {
                     <p className="py-4 text-[13px] text-white/50">
                       {loadingOverview
                         ? "Cargando pagos desde Stripe..."
-                        : "Aún no hay pagos procesados en Stripe."}
+                        : "Aún no hay pagos procesados desde los productos/programas de esta web."}
                     </p>
                   )}
                 </div>
