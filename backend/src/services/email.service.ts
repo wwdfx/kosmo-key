@@ -84,25 +84,142 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function wrapKosmoTemplate(title: string, bodyHtml: string): string {
+function kosmoPillButton(label: string, href: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 8px auto;">
+    <tr>
+      <td align="center" bgcolor="#112107" style="background:linear-gradient(135deg,#182f0a 0%,#0b1505 55%,#142808 100%);border:1px solid rgba(176,255,50,0.55);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,0.55);">
+        <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 34px;font-family:'Nunito Sans','Red Hat Display',Arial,Helvetica,sans-serif;font-size:13px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#b0ff32;text-decoration:none;white-space:nowrap;">
+          ${escapeHtml(label)}
+        </a>
+      </td>
+    </tr>
+  </table>`;
+}
+
+function kosmoQuoteCard(label: string, contentHtml: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;background-color:#0e0e0e;border:1px solid #1f1f1f;border-left:2px solid #b0ff32;border-radius:12px;">
+    <tr>
+      <td style="padding:18px 22px;">
+        <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#b0ff32;margin-bottom:8px;">
+          ${escapeHtml(label)}
+        </div>
+        <div style="font-family:'Red Hat Display','Nunito Sans',Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#eaeaea;">
+          ${contentHtml}
+        </div>
+      </td>
+    </tr>
+  </table>`;
+}
+
+function wrapKosmoTemplate(params: {
+  eyebrow: string;
+  headline: string;
+  preheader: string;
+  bodyHtml: string;
+}): string {
+  const { eyebrow, headline, preheader, bodyHtml } = params;
+
   return `<!doctype html>
-<html lang="es">
-  <body style="margin:0;padding:24px;background:#0a0a0a;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#111111;border:1px solid #262626;border-radius:16px;overflow:hidden;">
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <title>${escapeHtml(headline)} — Kosmo Key</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wdth,wght@125,400;125,700&family=Red+Hat+Display:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root { color-scheme: dark; supported-color-schemes: dark; }
+      body, table, td { margin: 0; padding: 0; }
+      @media only screen and (max-width: 620px) {
+        .kk-shell { padding: 16px 10px !important; }
+        .kk-pad { padding: 28px 22px !important; }
+        .kk-title { font-size: 20px !important; }
+      }
+    </style>
+  </head>
+  <body bgcolor="#000000" style="margin:0;padding:0;background-color:#000000;color:#ffffff;-webkit-font-smoothing:antialiased;">
+    <!-- Hidden Inbox Preheader -->
+    <div style="display:none;font-size:1px;color:#000000;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+      ${escapeHtml(preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" class="kk-shell" style="background-color:#000000;padding:36px 16px;">
       <tr>
-        <td style="padding:28px 32px;border-bottom:1px solid #222222;text-align:center;">
-          <div style="font-size:20px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:#ffffff;">KOSMO KEY</div>
-          <div style="margin-top:6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b0ff32;">${escapeHtml(title)}</div>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:28px 32px;font-size:15px;line-height:1.7;color:#eaeaea;">
-          ${bodyHtml}
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:20px 32px;border-top:1px solid #222222;font-size:12px;color:#888888;text-align:center;">
-          Kosmo Key · <a href="https://kosmokey.es" style="color:#b0ff32;text-decoration:none;">kosmokey.es</a> · info@kosmokey.es
+        <td align="center">
+          <!-- Main Kosmo Key Container -->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;background-color:#080808;border:1px solid #222222;border-radius:24px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,0.85);">
+            <!-- Top Organic Moss Banner & Wordmark -->
+            <tr>
+              <td align="center" bgcolor="#091205" style="background:radial-gradient(ellipse at top,#1c380c 0%,#0b1506 52%,#080808 100%);padding:40px 32px 32px 32px;border-bottom:1px solid #1d2914;">
+                <a href="https://kosmokey.es" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:#ffffff;">
+                  <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:21px;font-weight:700;letter-spacing:0.32em;text-transform:uppercase;color:#ffffff;">
+                    KOSM<span style="color:#b0ff32;">O</span> KEY
+                  </div>
+                </a>
+                <div style="width:44px;height:1px;background-color:#b0ff32;opacity:0.55;margin:18px auto 16px auto;"></div>
+                <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#b0ff32;">
+                  ${escapeHtml(eyebrow)}
+                </div>
+                <h1 class="kk-title" style="margin:12px 0 0 0;font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;line-height:1.35;letter-spacing:0.08em;text-transform:uppercase;color:#ffffff;">
+                  ${escapeHtml(headline)}
+                </h1>
+              </td>
+            </tr>
+
+            <!-- Main Body -->
+            <tr>
+              <td class="kk-pad" style="padding:36px 40px 34px 40px;font-family:'Red Hat Display','Nunito Sans',Arial,Helvetica,sans-serif;font-size:15px;line-height:1.8;letter-spacing:0.03em;color:#e8e8e8;background-color:#080808;">
+                ${bodyHtml}
+              </td>
+            </tr>
+
+            <!-- Quick Navigation Strip -->
+            <tr>
+              <td align="center" style="padding:18px 24px;background-color:#050505;border-top:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
+                  <tr>
+                    <td style="padding:0 10px;">
+                      <a href="https://kosmokey.es/servicios" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Servicios</a>
+                    </td>
+                    <td style="color:#3a3a3a;font-size:10px;">·</td>
+                    <td style="padding:0 10px;">
+                      <a href="https://kosmokey.es/terapias" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Terapias</a>
+                    </td>
+                    <td style="color:#3a3a3a;font-size:10px;">·</td>
+                    <td style="padding:0 10px;">
+                      <a href="https://kosmokey.es/programas" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Programas</a>
+                    </td>
+                    <td style="color:#3a3a3a;font-size:10px;">·</td>
+                    <td style="padding:0 10px;">
+                      <a href="https://kosmokey.es/productos" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Productos</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Footer matching Kosmo Key Website -->
+            <tr>
+              <td align="center" style="padding:28px 32px 32px 32px;background-color:#000000;font-family:'Red Hat Display',Arial,Helvetica,sans-serif;font-size:12px;line-height:1.8;color:#8a8a8a;">
+                <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#ffffff;margin-bottom:8px;">
+                  Un ecosistema de desarrollo humano
+                </div>
+                <div style="margin-bottom:10px;">
+                  <a href="https://wa.me/+34640205150" style="color:#b0ff32;text-decoration:none;">WhatsApp</a>
+                  &nbsp;&nbsp;·&nbsp;&nbsp;
+                  <a href="mailto:info@kosmokey.es" style="color:#b0ff32;text-decoration:none;">info@kosmokey.es</a>
+                  &nbsp;&nbsp;·&nbsp;&nbsp;
+                  <a href="https://www.instagram.com/kosmokey.collective" style="color:#b0ff32;text-decoration:none;">Instagram</a>
+                </div>
+                <div style="font-size:11px;color:#5c5c5c;">
+                  © ${new Date().getFullYear()} Kosmo Key · <a href="https://kosmokey.es" style="color:#7c7c7c;text-decoration:none;">kosmokey.es</a>
+                </div>
+              </td>
+            </tr>
+          </table>
         </td>
       </tr>
     </table>
@@ -116,7 +233,12 @@ async function sendMailSafe(options: {
   html: string;
   text: string;
   replyTo?: string;
-}): Promise<{ sent: boolean; messageId?: string; provider?: string; error?: string }> {
+}): Promise<{
+  sent: boolean;
+  messageId?: string;
+  provider?: string;
+  error?: string;
+}> {
   // 1. Preferred: Hostinger Mail API SDK
   if (isHostingerMailApiConfigured) {
     try {
@@ -268,13 +390,21 @@ export async function sendTestEmail(toEmail?: string) {
 
   return sendMailSafe({
     to: target,
-    subject: 'Kosmo Key — Prueba de envío de correo verificada',
-    html: wrapKosmoTemplate(
-      'Conexión de correo verificada',
-      `<p>¡Hola!</p>
-       <p>Este es un correo de verificación enviado desde el panel de administración de <strong>Kosmo Key</strong> usando <strong>${escapeHtml(modeLabel)}</strong> desde <code>${escapeHtml(env.ADMIN_NOTIFY_EMAIL)}</code>.</p>
-       <p>Las notificaciones de pedidos Stripe, reservas, newsletter y lista de espera están activas.</p>`
-    ),
+    subject: 'Kosmo Key — Correo de prueba verificado',
+    html: wrapKosmoTemplate({
+      eyebrow: 'Sistema de Correo Activo',
+      headline: 'Conexión Verificada',
+      preheader: 'Los correos estilizados de Kosmo Key están activos y listos.',
+      bodyHtml: `<p style="margin:0 0 16px 0;">¡Hola!</p>
+        <p style="margin:0 0 16px 0;">Este correo confirma que el envío automático de <strong style="color:#ffffff;">Kosmo Key</strong> está funcionando con el diseño oficial de la marca.</p>
+        ${kosmoQuoteCard(
+          'Detalles del envío',
+          `<strong>Proveedor:</strong> ${escapeHtml(modeLabel)}<br/>
+           <strong>Buzón emisor:</strong> ${escapeHtml(env.ADMIN_NOTIFY_EMAIL)}<br/>
+           <strong>Eventos activos:</strong> Pedidos Stripe, Newsletter, Lista de espera Experiencias y Consultas.`
+        )}
+        ${kosmoPillButton('Abrir Panel Admin', 'https://kosmokey.es/admin')}`,
+    }),
     text: `Kosmo Key: prueba de envío de correo correcta vía ${modeLabel}.`,
   });
 }
@@ -283,24 +413,34 @@ export async function sendNewsletterEmails(subscriberEmail: string): Promise<voi
   await Promise.all([
     sendMailSafe({
       to: subscriberEmail,
-      subject: 'Bienvenido/a a la newsletter de Kosmo Key',
-      html: wrapKosmoTemplate(
-        'Newsletter Kosmo Key',
-        `<p>¡Hola!</p>
-         <p>Gracias por unirte a la newsletter de <strong>Kosmo Key</strong>. Muy pronto recibirás novedades sobre nuestros programas, terapias, productos y experiencias.</p>
-         <p style="margin-top:20px;"><a href="https://kosmokey.es" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#b0ff32;color:#000000;font-weight:700;text-decoration:none;">Explorar Kosmo Key</a></p>`
-      ),
-      text: 'Gracias por unirte a la newsletter de Kosmo Key. Te mantendremos al tanto de cada novedad.',
+      subject: 'Bienvenido/a al ecosistema Kosmo Key',
+      html: wrapKosmoTemplate({
+        eyebrow: 'Newsletter Kosmo Key',
+        headline: 'Vuelve al lugar donde todo comienza',
+        preheader: 'Gracias por unirte a nuestra newsletter. Muy pronto recibirás novedades.',
+        bodyHtml: `<p style="margin:0 0 16px 0;">¡Hola!</p>
+          <p style="margin:0 0 16px 0;">Gracias por sumarte a la comunidad de <strong style="color:#ffffff;">Kosmo Key</strong>.</p>
+          ${kosmoQuoteCard(
+            'Nuestro propósito',
+            'Un ecosistema de desarrollo humano que reúne profesionales, experiencias, conocimientos, productos y espacios para ampliar nuestra forma de comprender y vivir la vida.'
+          )}
+          <p style="margin:0 0 8px 0;">Serás de las primeras personas en descubrir nuestros próximos programas, terapias, lanzamientos de kits y experiencias presenciales.</p>
+          ${kosmoPillButton('Conoce el programa', 'https://kosmokey.es/programas')}`,
+      }),
+      text: 'Gracias por unirte a la newsletter de Kosmo Key. Te mantendremos al tanto de cada novedad en https://kosmokey.es.',
     }),
     sendMailSafe({
       to: env.ADMIN_NOTIFY_EMAIL,
       replyTo: subscriberEmail,
       subject: `[Kosmo Key] Nueva suscripción newsletter: ${subscriberEmail}`,
-      html: wrapKosmoTemplate(
-        'Nueva suscripción',
-        `<p>Un usuario se ha suscrito a la newsletter:</p>
-         <p><strong>Email:</strong> ${escapeHtml(subscriberEmail)}</p>`
-      ),
+      html: wrapKosmoTemplate({
+        eyebrow: 'Notificación Interna',
+        headline: 'Nueva Suscripción',
+        preheader: `${subscriberEmail} se ha unido a la newsletter.`,
+        bodyHtml: `<p style="margin:0 0 14px 0;">Una nueva persona se ha unido a la newsletter de Kosmo Key:</p>
+          ${kosmoQuoteCard('Suscriptor', `<strong>Email:</strong> ${escapeHtml(subscriberEmail)}`)}
+          ${kosmoPillButton('Ver en Admin', 'https://kosmokey.es/admin')}`,
+      }),
       text: `Nueva suscripción a la newsletter: ${subscriberEmail}`,
     }),
   ]);
@@ -314,22 +454,34 @@ export async function sendWaitlistEmails(
     sendMailSafe({
       to: email,
       subject: 'Estás en la lista prioritaria — Experiencias Kosmo Key',
-      html: wrapKosmoTemplate(
-        'Lista Prioritaria · Experiencias',
-        `<p>¡Hola!</p>
-         <p>Hemos registrado tu correo en nuestra lista prioritaria de <strong>Experiencias Kosmo Key</strong>. Serás de las primeras personas en enterarte cuando abramos plazas.</p>`
-      ),
-      text: 'Hemos registrado tu correo en la lista prioritaria de Experiencias Kosmo Key.',
+      html: wrapKosmoTemplate({
+        eyebrow: 'Experiencias · Lista Prioritaria',
+        headline: 'Algo nuevo está tomando forma',
+        preheader: 'Hemos guardado tu lugar prioritario para las próximas Experiencias Kosmo Key.',
+        bodyHtml: `<p style="margin:0 0 16px 0;">¡Hola!</p>
+          <p style="margin:0 0 16px 0;">Hemos registrado tu email en nuestra lista prioritaria de <strong style="color:#ffffff;">Experiencias Kosmo Key</strong>.</p>
+          ${kosmoQuoteCard(
+            'Acceso anticipado',
+            'Estamos preparando nuevas experiencias para explorar, aprender, conectar y ampliar nuestra forma de vivir la vida. Te avisaremos en primicia antes de la apertura pública.'
+          )}
+          ${kosmoPillButton('Descubrir Kosmo Key', 'https://kosmokey.es')}`,
+      }),
+      text: 'Hemos registrado tu correo en la lista prioritaria de Experiencias Kosmo Key. Te avisaremos en primicia.',
     }),
     sendMailSafe({
       to: env.ADMIN_NOTIFY_EMAIL,
       replyTo: email,
       subject: `[Kosmo Key] Lista de espera Experiencias: ${email}`,
-      html: wrapKosmoTemplate(
-        'Nuevo registro · Experiencias',
-        `<p>Nuevo registro en la lista de espera de Experiencias:</p>
-         <p><strong>Nombre:</strong> ${escapeHtml(fullName)}<br/><strong>Email:</strong> ${escapeHtml(email)}</p>`
-      ),
+      html: wrapKosmoTemplate({
+        eyebrow: 'Notificación Interna',
+        headline: 'Nuevo Registro · Experiencias',
+        preheader: `${email} se apuntó a la lista de Experiencias.`,
+        bodyHtml: `${kosmoQuoteCard(
+          'Datos del registro',
+          `<strong>Nombre:</strong> ${escapeHtml(fullName)}<br/><strong>Email:</strong> ${escapeHtml(email)}`
+        )}
+        ${kosmoPillButton('Ver en Admin', 'https://kosmokey.es/admin')}`,
+      }),
       text: `Nuevo registro en Experiencias: ${fullName} (${email})`,
     }),
   ]);
@@ -346,25 +498,34 @@ export async function sendServiceInquiryEmails(record: {
     sendMailSafe({
       to: record.email,
       subject: 'Hemos recibido tu solicitud — Kosmo Key',
-      html: wrapKosmoTemplate(
-        'Solicitud recibida',
-        `<p>Hola <strong>${escapeHtml(record.fullName)}</strong>,</p>
-         <p>Hemos recibido tu solicitud para <strong>${escapeHtml(record.serviceIdOrSlug)}</strong>. Nuestro equipo revisará tu mensaje y también puedes agendar directamente tu horario aquí:</p>
-         <p style="margin-top:20px;"><a href="${escapeHtml(record.calendlyUrl)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#b0ff32;color:#000000;font-weight:700;text-decoration:none;">Agendar en Calendly</a></p>`
-      ),
+      html: wrapKosmoTemplate({
+        eyebrow: 'Servicios Kosmo Key',
+        headline: 'Solicitud Recibida',
+        preheader: `Hemos recibido tu solicitud para ${record.serviceIdOrSlug}.`,
+        bodyHtml: `<p style="margin:0 0 16px 0;">Hola <strong style="color:#ffffff;">${escapeHtml(record.fullName)}</strong>,</p>
+          <p style="margin:0 0 16px 0;">Gracias por ponerte en contacto con nosotros. Hemos recibido tu interés en <strong style="color:#b0ff32;">${escapeHtml(record.serviceIdOrSlug)}</strong>.</p>
+          <p style="margin:0 0 12px 0;">Puedes elegir directamente el día y la hora que mejor te venga para hablar sobre tu proyecto:</p>
+          ${kosmoPillButton('Agendar en Calendly', record.calendlyUrl)}`,
+      }),
       text: `Hola ${record.fullName}, hemos recibido tu solicitud para ${record.serviceIdOrSlug}. Agenda aquí: ${record.calendlyUrl}`,
     }),
     sendMailSafe({
       to: env.ADMIN_NOTIFY_EMAIL,
       replyTo: record.email,
       subject: `[Kosmo Key] Nueva consulta (${record.serviceIdOrSlug}) de ${record.fullName}`,
-      html: wrapKosmoTemplate(
-        'Nueva consulta de servicio',
-        `<p><strong>Servicio:</strong> ${escapeHtml(record.serviceIdOrSlug)}</p>
-         <p><strong>Nombre:</strong> ${escapeHtml(record.fullName)}</p>
-         <p><strong>Email:</strong> ${escapeHtml(record.email)}</p>
-         <p><strong>Mensaje:</strong><br/>${escapeHtml(record.message || '(Sin mensaje adicional)')}</p>`
-      ),
+      html: wrapKosmoTemplate({
+        eyebrow: 'Nuevo Lead · Servicios',
+        headline: record.serviceIdOrSlug,
+        preheader: `Consulta de ${record.fullName} (${record.email}).`,
+        bodyHtml: `${kosmoQuoteCard(
+          'Detalles de la consulta',
+          `<strong>Nombre:</strong> ${escapeHtml(record.fullName)}<br/>
+           <strong>Email:</strong> ${escapeHtml(record.email)}<br/>
+           <strong>Servicio:</strong> ${escapeHtml(record.serviceIdOrSlug)}<br/>
+           <strong>Mensaje:</strong> ${escapeHtml(record.message || '(Sin mensaje adicional)')}`
+        )}
+        ${kosmoPillButton('Ver en Admin', 'https://kosmokey.es/admin')}`,
+      }),
       text: `Nueva consulta (${record.serviceIdOrSlug})\nNombre: ${record.fullName}\nEmail: ${record.email}\nMensaje: ${record.message}`,
     }),
   ]);
@@ -382,25 +543,32 @@ export async function sendCalendlyBookingEmails(params: {
     sendMailSafe({
       to: params.email,
       subject: `Reserva tu sesión: ${params.title} — Kosmo Key`,
-      html: wrapKosmoTemplate(
-        'Reserva de sesión',
-        `<p>Hola <strong>${escapeHtml(params.name || 'Cliente Kosmo')}</strong>,</p>
-         <p>Aquí tienes tu enlace directo para elegir fecha y hora para <strong>${escapeHtml(params.title)}</strong>:</p>
-         <p style="margin-top:20px;"><a href="${escapeHtml(params.prefilledCalendlyUrl)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#b0ff32;color:#000000;font-weight:700;text-decoration:none;">Elegir fecha en Calendly</a></p>`
-      ),
+      html: wrapKosmoTemplate({
+        eyebrow: 'Reserva de Sesión',
+        headline: params.title,
+        preheader: `Tu enlace directo de Calendly para ${params.title}.`,
+        bodyHtml: `<p style="margin:0 0 16px 0;">Hola <strong style="color:#ffffff;">${escapeHtml(params.name || 'Cliente Kosmo')}</strong>,</p>
+          <p style="margin:0 0 16px 0;">Aquí tienes tu enlace directo para elegir fecha y hora para tu sesión de <strong style="color:#b0ff32;">${escapeHtml(params.title)}</strong>:</p>
+          ${kosmoPillButton('Elegir fecha en Calendly', params.prefilledCalendlyUrl)}`,
+      }),
       text: `Reserva tu sesión (${params.title}): ${params.prefilledCalendlyUrl}`,
     }),
     sendMailSafe({
       to: env.ADMIN_NOTIFY_EMAIL,
       replyTo: params.email,
       subject: `[Kosmo Key] Intención de reserva: ${params.title}`,
-      html: wrapKosmoTemplate(
-        'Nueva intención de reserva',
-        `<p><strong>Sesión:</strong> ${escapeHtml(params.title)}</p>
-         <p><strong>Nombre:</strong> ${escapeHtml(params.name || '-')}</p>
-         <p><strong>Email:</strong> ${escapeHtml(params.email)}</p>
-         <p><strong>Notas:</strong> ${escapeHtml(params.notes || '-')}</p>`
-      ),
+      html: wrapKosmoTemplate({
+        eyebrow: 'Notificación Interna',
+        headline: 'Nueva Intención de Reserva',
+        preheader: `${params.name} (${params.email}) quiere reservar ${params.title}.`,
+        bodyHtml: `${kosmoQuoteCard(
+          'Datos de reserva',
+          `<strong>Sesión:</strong> ${escapeHtml(params.title)}<br/>
+           <strong>Nombre:</strong> ${escapeHtml(params.name || '-')}<br/>
+           <strong>Email:</strong> ${escapeHtml(params.email)}<br/>
+           <strong>Notas:</strong> ${escapeHtml(params.notes || '-')}`
+        )}`,
+      }),
       text: `Intención de reserva (${params.title}): ${params.name} (${params.email})`,
     }),
   ]);
@@ -413,11 +581,36 @@ export async function sendOrderConfirmationEmails(
     .map(
       (i) =>
         `<tr>
-          <td style="padding:8px 0;border-bottom:1px solid #222;">${i.quantity} × ${escapeHtml(i.title)}</td>
-          <td style="padding:8px 0;border-bottom:1px solid #222;text-align:right;font-weight:700;">${i.unitPriceEur * i.quantity}€</td>
+          <td style="padding:12px 0;border-bottom:1px solid #1e1e1e;font-family:'Red Hat Display',Arial,sans-serif;font-size:14px;color:#ffffff;">
+            <span style="color:#b0ff32;font-weight:700;">${i.quantity} ×</span> ${escapeHtml(i.title)}
+          </td>
+          <td align="right" style="padding:12px 0;border-bottom:1px solid #1e1e1e;font-family:'Nunito Sans',Arial,sans-serif;font-size:14px;font-weight:700;color:#ffffff;white-space:nowrap;">
+            ${i.unitPriceEur * i.quantity}€
+          </td>
         </tr>`
     )
     .join('');
+
+  const receiptTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;background-color:#0e0e0e;border:1px solid #222222;border-radius:16px;">
+    <tr>
+      <td style="padding:20px 24px;">
+        <div style="font-family:'Nunito Sans',Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#b0ff32;margin-bottom:10px;">
+          Resumen del pedido · ${escapeHtml(order.orderId)}
+        </div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          ${itemsRows}
+          <tr>
+            <td style="padding:14px 0 4px 0;font-family:'Red Hat Display',Arial,sans-serif;font-size:13px;color:#999999;">Envío</td>
+            <td align="right" style="padding:14px 0 4px 0;font-family:'Red Hat Display',Arial,sans-serif;font-size:13px;color:#999999;">Incluido</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 0 0 0;font-family:'Nunito Sans',Arial,sans-serif;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#ffffff;">Total pagado</td>
+            <td align="right" style="padding:10px 0 0 0;font-family:'Nunito Sans',Arial,sans-serif;font-size:19px;font-weight:700;color:#b0ff32;">${order.totalEur}€</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>`;
 
   const itemsText = order.items
     .map((i) => `- ${i.quantity}x ${i.title}: ${i.unitPriceEur * i.quantity}€`)
@@ -426,28 +619,24 @@ export async function sendOrderConfirmationEmails(
   const tasks: Array<Promise<unknown>> = [];
 
   if (order.customerEmail) {
-    const calendlyCta = order.calendlyNextStepUrl
-      ? `<p style="margin-top:20px;"><a href="${escapeHtml(order.calendlyNextStepUrl)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#b0ff32;color:#000000;font-weight:700;text-decoration:none;">Agendar mi sesión en Calendly</a></p>`
-      : '';
+    const ctaHtml = order.calendlyNextStepUrl
+      ? kosmoPillButton('Agendar mi sesión en Calendly', order.calendlyNextStepUrl)
+      : kosmoPillButton('Explorar Kosmo Key', 'https://kosmokey.es');
 
     tasks.push(
       sendMailSafe({
         to: order.customerEmail,
         subject: `Confirmación de pedido ${order.orderId} — Kosmo Key`,
-        html: wrapKosmoTemplate(
-          `Pedido confirmado · ${order.orderId}`,
-          `<p>Hola${order.customerName ? ` <strong>${escapeHtml(order.customerName)}</strong>` : ''},</p>
-           <p>¡Gracias por tu compra en <strong>Kosmo Key</strong>! Hemos recibido tu pago correctamente.</p>
-           <table width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;">
-             ${itemsRows}
-             <tr>
-               <td style="padding:12px 0;font-size:16px;font-weight:700;">Total</td>
-               <td style="padding:12px 0;text-align:right;font-size:16px;font-weight:700;color:#b0ff32;">${order.totalEur}€</td>
-             </tr>
-           </table>
-           ${calendlyCta}
-           <p style="font-size:13px;color:#aaaaaa;">Si tienes cualquier pregunta, responde directamente a este correo o escríbenos a info@kosmokey.es.</p>`
-        ),
+        html: wrapKosmoTemplate({
+          eyebrow: 'Pedido Confirmado',
+          headline: 'Gracias por tu compra',
+          preheader: `Hemos recibido tu pedido ${order.orderId} por ${order.totalEur}€.`,
+          bodyHtml: `<p style="margin:0 0 14px 0;">Hola${order.customerName ? ` <strong style="color:#ffffff;">${escapeHtml(order.customerName)}</strong>` : ''},</p>
+            <p style="margin:0 0 10px 0;">Hemos confirmado tu pago correctamente. Gracias por confiar en <strong style="color:#ffffff;">Kosmo Key</strong> para acompañar tu proceso.</p>
+            ${receiptTable}
+            ${ctaHtml}
+            <p style="margin:18px 0 0 0;font-size:13px;color:#9a9a9a;text-align:center;">Si necesitas cualquier ayuda con tu pedido, responde directamente a este correo o escríbenos a info@kosmokey.es.</p>`,
+        }),
         text: `Gracias por tu compra en Kosmo Key.\nPedido: ${order.orderId}\n${itemsText}\nTotal: ${order.totalEur}€`,
       })
     );
@@ -458,19 +647,19 @@ export async function sendOrderConfirmationEmails(
       to: env.ADMIN_NOTIFY_EMAIL,
       replyTo: order.customerEmail,
       subject: `[Kosmo Key] Nuevo pedido pagado ${order.orderId} (${order.totalEur}€)`,
-      html: wrapKosmoTemplate(
-        `Nuevo pedido · ${order.orderId}`,
-        `<p><strong>Cliente:</strong> ${escapeHtml(order.customerName || '-')}</p>
-         <p><strong>Email:</strong> ${escapeHtml(order.customerEmail || '-')}</p>
-         <p><strong>Modo:</strong> ${escapeHtml(order.mode)}</p>
-         <table width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;">
-           ${itemsRows}
-           <tr>
-             <td style="padding:12px 0;font-size:16px;font-weight:700;">Total</td>
-             <td style="padding:12px 0;text-align:right;font-size:16px;font-weight:700;color:#b0ff32;">${order.totalEur}€</td>
-           </tr>
-         </table>`
-      ),
+      html: wrapKosmoTemplate({
+        eyebrow: 'Venta Confirmada · Stripe',
+        headline: `Pedido ${order.orderId}`,
+        preheader: `Nuevo pedido de ${order.totalEur}€ de ${order.customerEmail || 'cliente'}.`,
+        bodyHtml: `${kosmoQuoteCard(
+          'Datos del cliente',
+          `<strong>Cliente:</strong> ${escapeHtml(order.customerName || '-')}<br/>
+           <strong>Email:</strong> ${escapeHtml(order.customerEmail || '-')}<br/>
+           <strong>Modo Stripe:</strong> ${escapeHtml(order.mode)}`
+        )}
+        ${receiptTable}
+        ${kosmoPillButton('Ver pedidos en Admin', 'https://kosmokey.es/admin')}`,
+      }),
       text: `Nuevo pedido pagado ${order.orderId}\nCliente: ${order.customerName || '-'} (${order.customerEmail || '-'})\n${itemsText}\nTotal: ${order.totalEur}€`,
     })
   );
