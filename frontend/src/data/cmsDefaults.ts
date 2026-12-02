@@ -357,7 +357,7 @@ export const defaultCmsContent: CmsContent = {
         durationLabel: "60 minutos",
         priceEur: 77,
         ctaLabel: "Reservar",
-        calendlyUrl: "",
+        calendlyUrl: "https://calendly.com/onadistefano/constelacion",
         image: "",
         defaultImageKey: "ter-constelaciones",
         layout: "image-left",

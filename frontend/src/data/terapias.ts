@@ -55,7 +55,9 @@ export const terapias: KosmoTherapy[] = [
     overlayClass: "bg-black/30",
     titleClass:
       "justify-start text-left text-[22px] md:text-[26px] lg:text-[32px]",
-    calendlyUrl: import.meta.env.VITE_CALENDLY_CONSTELACIONES_URL || undefined,
+    calendlyUrl:
+      import.meta.env.VITE_CALENDLY_CONSTELACIONES_URL ||
+      "https://calendly.com/onadistefano/constelacion",
   },
   {
     slug: "respiracion-conectada",

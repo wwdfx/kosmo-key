@@ -50,7 +50,8 @@ export const env = {
     process.env.CALENDLY_BIODESCODIFICACION_URL ||
     'https://calendly.com/deliasteegmann/biodescodificacion',
   CALENDLY_CONSTELACIONES_URL:
-    process.env.CALENDLY_CONSTELACIONES_URL || '',
+    process.env.CALENDLY_CONSTELACIONES_URL ||
+    'https://calendly.com/onadistefano/constelacion',
   CALENDLY_RESPIRACION_URL:
     process.env.CALENDLY_RESPIRACION_URL ||
     'https://calendly.com/onadistefano/respiracion-conectada',
