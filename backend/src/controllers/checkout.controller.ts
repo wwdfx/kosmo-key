@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { env, isStripeConfigured } from '../config/env.js';
 import {
   CreateCheckoutSessionRequest,
   PurchasableItemType,
@@ -99,16 +100,32 @@ export async function enrollInProgramaHandler(
  * GET /api/checkout/session/:sessionId
  * Retrieves the order and payment status for a checkout session ID or orderId.
  */
-export function getCheckoutSessionStatusHandler(
+export async function getCheckoutSessionStatusHandler(
   req: Request,
   res: Response
-): void {
-  const order = getOrderBySessionOrId(String(req.params.sessionId || ''));
+): Promise<void> {
+  const order = await getOrderBySessionOrId(String(req.params.sessionId || ''));
   if (!order) {
     res.status(404).json({ error: 'Checkout session or order not found.' });
     return;
   }
   res.json({ order });
+}
+
+/**
+ * GET /api/checkout/config
+ * Public Stripe configuration status (never exposes secret keys).
+ */
+export function getStripeConfigHandler(_req: Request, res: Response): void {
+  res.json({
+    stripeConfigured: isStripeConfigured,
+    mode: isStripeConfigured
+      ? env.STRIPE_SECRET_KEY.startsWith('sk_live_')
+        ? 'stripe_live'
+        : 'stripe_test'
+      : 'mock',
+    publishableKey: env.STRIPE_PUBLISHABLE_KEY || null,
+  });
 }
 
 /**

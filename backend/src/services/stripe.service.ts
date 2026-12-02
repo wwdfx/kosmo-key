@@ -285,8 +285,37 @@ export async function createStripeCheckoutSession(
   };
 }
 
-export function getOrderBySessionOrId(idOrSessionId: string): OrderRecord | null {
-  return ordersStore.get(idOrSessionId) || null;
+export async function getOrderBySessionOrId(
+  idOrSessionId: string
+): Promise<OrderRecord | null> {
+  const record = ordersStore.get(idOrSessionId) || null;
+  if (!record) return null;
+
+  if (
+    stripeClient &&
+    record.status === 'PENDING' &&
+    record.stripeSessionId.startsWith('cs_')
+  ) {
+    try {
+      const session = await stripeClient.checkout.sessions.retrieve(
+        record.stripeSessionId
+      );
+      if (session.payment_status === 'paid' || session.status === 'complete') {
+        record.status = 'PAID';
+        record.paidAt = record.paidAt || new Date().toISOString();
+        if (session.customer_details?.email) {
+          record.customerEmail = session.customer_details.email;
+        }
+        if (session.customer_details?.name) {
+          record.customerName = session.customer_details.name;
+        }
+      }
+    } catch {
+      // Keep current record state if Stripe lookup fails transiently
+    }
+  }
+
+  return record;
 }
 
 export function listAllOrders(): OrderRecord[] {

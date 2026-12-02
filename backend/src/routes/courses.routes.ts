@@ -22,6 +22,7 @@ import {
   createCheckoutSessionHandler,
   enrollInProgramaHandler,
   getCheckoutSessionStatusHandler,
+  getStripeConfigHandler,
   listOrdersHandler,
 } from '../controllers/checkout.controller.js';
 
@@ -77,6 +78,7 @@ router.get('/calendly/links', getCalendlyLinks);
 router.post('/calendly/schedule', scheduleViaCalendly);
 
 // 7. Stripe Checkout & Orders
+router.get('/checkout/config', getStripeConfigHandler);
 router.post('/checkout/session', createCheckoutSessionHandler);
 router.post('/checkout', createCheckoutSessionHandler);
 router.get('/checkout/session/:sessionId', getCheckoutSessionStatusHandler);
