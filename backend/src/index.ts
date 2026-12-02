@@ -1,9 +1,14 @@
 import express from 'express';
 import cors from 'cors';
-import { env, isStripeConfigured } from './config/env.js';
+import { env, isSmtpConfigured, isStripeConfigured } from './config/env.js';
 import healthRouter from './routes/health.routes.js';
 import apiRouter from './routes/courses.routes.js';
+import adminRouter from './routes/admin.routes.js';
 import { stripeWebhookHandler } from './controllers/checkout.controller.js';
+import { getCmsContent, UPLOADS_DIR } from './services/cms.service.js';
+
+// Ensure storage directories & CMS cache are initialized on startup
+getCmsContent();
 
 const app = express();
 
@@ -20,15 +25,25 @@ app.post(
   stripeWebhookHandler
 );
 
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
+
+// Serve CMS uploaded images under /api/uploads so both Vite dev proxy and Caddy forward them automatically
+app.use(
+  '/api/uploads',
+  express.static(UPLOADS_DIR, {
+    maxAge: '7d',
+    immutable: false,
+  })
+);
 
 app.use('/api/health', healthRouter);
+app.use('/api', adminRouter);
 app.use('/api', apiRouter);
 
 app.listen(env.PORT, '0.0.0.0', () => {
   console.log(
-    `[kosmo-key-backend] API listening on http://localhost:${env.PORT} (Stripe mode: ${
-      isStripeConfigured ? 'Configured' : 'Mock fallback until Ona provides keys'
-    })`
+    `[kosmo-key-backend] API listening on http://localhost:${env.PORT} (Stripe: ${
+      isStripeConfigured ? 'Live/Configured' : 'Mock'
+    } | SMTP: ${isSmtpConfigured ? env.SMTP_USER : 'Disabled'})`
   );
 });

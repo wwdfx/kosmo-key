@@ -11,8 +11,11 @@ services:
     environment:
       PORT: 4000
       NODE_ENV: staging
+      DATA_DIR: /app/storage
       CORS_ORIGIN: ${CORS_ORIGIN:-https://kosmokey.cloud}
       FRONTEND_URL: ${FRONTEND_URL:-https://kosmokey.cloud}
+    volumes:
+      - cms_storage_test:/app/storage
     expose:
       - "4000"
     networks:
@@ -36,3 +39,6 @@ services:
 networks:
   kosmo-proxy-net:
     external: true
+
+volumes:
+  cms_storage_test:

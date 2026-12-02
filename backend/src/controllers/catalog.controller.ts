@@ -16,24 +16,13 @@ import {
   buildPrefilledCalendlyUrl,
   createCalendlyScheduleIntent,
 } from '../services/calendly.service.js';
-
-const serviceInquiries: Array<
-  ServiceInquiryRequest & { id: string; createdAt: string; calendlyUrl: string }
-> = [];
-
-const experienceWaitlist: Array<{
-  id: string;
-  fullName: string;
-  email: string;
-  experienceSlug?: string;
-  createdAt: string;
-}> = [];
-
-const newsletterSubscribers: Array<{
-  id: string;
-  email: string;
-  createdAt: string;
-}> = [];
+import { getSubmissions, saveSubmissions } from '../services/cms.service.js';
+import {
+  sendCalendlyBookingEmails,
+  sendNewsletterEmails,
+  sendServiceInquiryEmails,
+  sendWaitlistEmails,
+} from '../services/email.service.js';
 
 /**
  * Full catalog overview endpoint: GET /api/catalog
@@ -139,7 +128,11 @@ export function submitServiceInquiry(req: Request, res: Response): void {
     createdAt: new Date().toISOString(),
   };
 
-  serviceInquiries.unshift(record);
+  const submissions = getSubmissions();
+  submissions.inquiries.unshift(record);
+  saveSubmissions(submissions);
+
+  void sendServiceInquiryEmails(record);
 
   res.status(201).json({
     message: 'Consulta registrada correctamente.',
@@ -270,7 +263,11 @@ export function joinExperienciasWaitlist(req: Request, res: Response): void {
     createdAt: new Date().toISOString(),
   };
 
-  experienceWaitlist.unshift(entry);
+  const submissions = getSubmissions();
+  submissions.waitlist.unshift(entry);
+  saveSubmissions(submissions);
+
+  void sendWaitlistEmails(entry.email, entry.fullName);
 
   res.status(201).json({
     message: 'Te has unido a la lista prioritaria de Experiencias Kosmo Key.',
@@ -292,7 +289,10 @@ export function subscribeNewsletter(req: Request, res: Response): void {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  const existing = newsletterSubscribers.find((s) => s.email === normalizedEmail);
+  const submissions = getSubmissions();
+  const existing = submissions.newsletter.find(
+    (s) => s.email === normalizedEmail
+  );
   if (existing) {
     res.status(200).json({
       message: 'Ya formas parte de la newsletter de Kosmo Key.',
@@ -307,7 +307,10 @@ export function subscribeNewsletter(req: Request, res: Response): void {
     createdAt: new Date().toISOString(),
   };
 
-  newsletterSubscribers.unshift(record);
+  submissions.newsletter.unshift(record);
+  saveSubmissions(submissions);
+
+  void sendNewsletterEmails(record.email);
 
   res.status(201).json({
     message: 'Suscripción confirmada. Gracias por unirte a Kosmo Key.',
@@ -352,6 +355,16 @@ export function scheduleViaCalendly(req: Request, res: Response): void {
     email: (email || '').trim(),
     notes,
   });
+
+  if (email && email.includes('@')) {
+    void sendCalendlyBookingEmails({
+      title: booking.title,
+      name: (name || fullName || '').trim(),
+      email: email.trim(),
+      notes,
+      prefilledCalendlyUrl: booking.prefilledCalendlyUrl,
+    });
+  }
 
   res.status(201).json(booking);
 }

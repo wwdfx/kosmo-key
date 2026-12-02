@@ -3,10 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import LiquidButton from "./LiquidButton";
 import { pages } from "../data/team";
-import type { TeamMember } from "../data/team";
+import type { CmsTeamMember } from "../types/cms";
+import { resolveCmsImage } from "../data/cmsDefaults";
 
 type TeamModalProps = {
-  member: TeamMember;
+  member: CmsTeamMember;
   onClose: () => void;
 };
 
@@ -15,6 +16,9 @@ function TeamModal({ member, onClose }: TeamModalProps) {
   const [show, setShow] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [overPanel, setOverPanel] = useState(false);
+
+  const imgSrc = resolveCmsImage(member.image, member.defaultImageKey);
+  const pageMeta = pages[member.page] || pages.servicios;
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setShow(true));
@@ -40,7 +44,7 @@ function TeamModal({ member, onClose }: TeamModalProps) {
 
   function goToPage() {
     onClose();
-    navigate(pages[member.page].to);
+    navigate(pageMeta.to);
   }
 
   function reveal(order: number) {
@@ -87,14 +91,14 @@ function TeamModal({ member, onClose }: TeamModalProps) {
               show ? "scale-100" : "scale-95"
             }`}
           >
-            {member.image ? (
+            {imgSrc ? (
               <img
-                src={member.image}
+                src={imgSrc}
                 alt={member.name}
                 className="aspect-[9/10] w-full rounded-3xl object-cover"
               />
             ) : (
-              <div className="aspect-[9/10] w-full rounded-3xl bg-gray-300" />
+              <div className="aspect-[9/10] w-full rounded-3xl bg-white/10" />
             )}
           </div>
           <div className="flex flex-col justify-center gap-6">
@@ -102,7 +106,7 @@ function TeamModal({ member, onClose }: TeamModalProps) {
               className={`font-redhat text-[15px] uppercase leading-6 md:text-[18px] ${reveal(0).className}`}
               style={reveal(0).style}
             >
-              {member.title ?? member.name}
+              {member.title || member.name}
             </h3>
             {member.bio && (
               <p
@@ -122,7 +126,7 @@ function TeamModal({ member, onClose }: TeamModalProps) {
                 className="uppercase"
                 onClick={goToPage}
               >
-                {pages[member.page].label}
+                {pageMeta.label}
               </LiquidButton>
             </div>
           </div>

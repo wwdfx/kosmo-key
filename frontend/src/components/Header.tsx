@@ -3,20 +3,22 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Logo from "../assets/icons/logo.svg";
 import { User, ShoppingBag, Menu, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
-
-const navItems = [
-  { label: "Servicios", to: "/servicios" },
-  { label: "Terapias", to: "/terapias" },
-  { label: "Programas", to: "/programas" },
-  { label: "Productos", to: "/productos" },
-  { label: "Experiencias", to: "/experiencias" },
-];
+import { useCms } from "../context/CmsContext";
 
 function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { totalCount, openCart } = useCart();
+  const { content } = useCms();
+
+  const navItems = [
+    { label: content.site.nav.servicios, to: "/servicios" },
+    { label: content.site.nav.terapias, to: "/terapias" },
+    { label: content.site.nav.programas, to: "/programas" },
+    { label: content.site.nav.productos, to: "/productos" },
+    { label: content.site.nav.experiencias, to: "/experiencias" },
+  ];
 
   function openMenu() {
     setIsMenuOpen(true);
@@ -52,16 +54,20 @@ function Header() {
         </div>
         <div>
           <Link to="/" onClick={closeMenu}>
-            <img src={Logo} alt="Kosmo Key" className="mx-auto w-fit" />
+            <img
+              src={Logo}
+              alt={content.site.brandName}
+              className="mx-auto w-fit"
+            />
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-end gap-3.5 lg:pr-[15px]">
           <button
             type="button"
-            onClick={() => navigate("/programas")}
+            onClick={() => navigate("/admin")}
             className="cursor-pointer header-link"
-            aria-label="Programas y cuenta"
-            title="Programas"
+            aria-label="Panel de administración"
+            title="Panel de administración"
           >
             <User color="white" strokeWidth={1.5} className="size-6 lg:size-7" />
           </button>

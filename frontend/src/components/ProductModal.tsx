@@ -1,19 +1,26 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import type { KosmoProduct } from "../data/productos";
+import type { CmsProductItem } from "../types/cms";
+import { resolveCmsImage } from "../data/cmsDefaults";
 import LiquidButton from "./LiquidButton";
 
 interface ProductModalProps {
-  product: KosmoProduct;
+  product: CmsProductItem;
+  includesHeading: string;
+  addToCartLabel: string;
   onClose: () => void;
-  onAddToCart: (product: KosmoProduct) => void;
+  onAddToCart: (product: CmsProductItem) => void;
 }
 
 export default function ProductModal({
   product,
+  includesHeading,
+  addToCartLabel,
   onClose,
   onAddToCart,
 }: ProductModalProps) {
+  const imgSrc = resolveCmsImage(product.image, product.defaultImageKey);
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -28,7 +35,7 @@ export default function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md md:p-8"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md md:p-8"
       onClick={onClose}
     >
       <div
@@ -49,11 +56,15 @@ export default function ProductModal({
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.08fr_1fr] lg:gap-12">
           <div className="flex flex-col gap-6">
-            <img
-              src={product.image}
-              alt={product.title}
-              className="aspect-[593/330] w-full object-cover"
-            />
+            {imgSrc ? (
+              <img
+                src={imgSrc}
+                alt={product.title}
+                className="aspect-[593/330] w-full object-cover"
+              />
+            ) : (
+              <div className="aspect-[593/330] w-full bg-white/10" />
+            )}
             <p className="text-[14px] font-bold leading-[1.6] md:text-[16px]">
               {product.description}
             </p>
@@ -72,7 +83,7 @@ export default function ProductModal({
               </p>
 
               <h3 className="mt-3 text-[15px] font-bold uppercase md:text-[16px]">
-                INCLUYE
+                {includesHeading}
               </h3>
 
               <ul className="mt-1 flex list-disc flex-col gap-2 pl-5 text-[14px] leading-[1.62] text-white/95 md:text-[16px]">
@@ -99,7 +110,7 @@ export default function ProductModal({
                   onClose();
                 }}
               >
-                {product.priceDisplay} - Añadir a la cesta
+                {product.priceDisplay} - {addToCartLabel}
               </LiquidButton>
             </div>
           </div>

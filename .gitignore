@@ -20,6 +20,9 @@ yarn-error.log*
 # Killswitch runtime markers (never commit these)
 deploy/maintenance/*.on
 
+# Local CMS runtime data & uploads (persisted via Docker volume in staging/prod)
+backend/storage/
+
 # OS & Editor files
 .DS_Store
 Thumbs.db

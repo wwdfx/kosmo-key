@@ -19,6 +19,8 @@ RUN npm install --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 
+RUN mkdir -p /app/storage/uploads && chown -R node:node /app/storage
+
 USER node
 EXPOSE 4000
 CMD ["node", "dist/index.js"]

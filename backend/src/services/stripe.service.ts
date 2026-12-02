@@ -13,12 +13,38 @@ import {
   OrderRecord,
   PurchasableItemType,
 } from '../models/catalog.types.js';
+import {
+  getCmsContent,
+  loadPersistedOrders,
+  persistOrders,
+} from './cms.service.js';
+import { sendOrderConfirmationEmails } from './email.service.js';
 
 const stripeClient = isStripeConfigured
   ? new Stripe(env.STRIPE_SECRET_KEY)
   : null;
 
 const ordersStore: Map<string, OrderRecord> = new Map();
+const emailedOrderIds: Set<string> = new Set();
+
+// Hydrate persisted orders on startup
+for (const savedOrder of loadPersistedOrders()) {
+  ordersStore.set(savedOrder.orderId, savedOrder);
+  ordersStore.set(savedOrder.stripeSessionId, savedOrder);
+  if (savedOrder.status === 'PAID') {
+    emailedOrderIds.add(savedOrder.orderId);
+  }
+}
+
+function saveOrdersSnapshot(): void {
+  persistOrders(listAllOrders());
+}
+
+function notifyPaidOrderOnce(order: OrderRecord): void {
+  if (emailedOrderIds.has(order.orderId)) return;
+  emailedOrderIds.add(order.orderId);
+  void sendOrderConfirmationEmails(order);
+}
 
 interface ResolvedLineItem {
   itemType: PurchasableItemType;
@@ -38,9 +64,26 @@ export function resolveCatalogItem(
 ): ResolvedLineItem | null {
   const key = input.itemId.trim().toLowerCase();
   const quantity = Math.max(1, Math.floor(Number(input.quantity) || 1));
+  const cms = getCmsContent();
 
   if (input.itemType === 'programa') {
     const progKey = key === 'origen' ? 'programa-origen' : key;
+    const cmsProg = cms.programas.items.find(
+      (p) => p.id.toLowerCase() === progKey || p.slug.toLowerCase() === progKey
+    );
+    if (cmsProg) {
+      return {
+        itemType: 'programa',
+        itemId: cmsProg.id,
+        slug: cmsProg.slug,
+        title: cmsProg.title,
+        description: cmsProg.subtitle,
+        unitPriceEur: cmsProg.priceEur,
+        unitPriceCents: Math.round(cmsProg.priceEur * 100),
+        quantity,
+        requiresShipping: false,
+      };
+    }
     const prog = KOSMO_PROGRAMS.find(
       (p) => p.id.toLowerCase() === progKey || p.slug.toLowerCase() === progKey
     );
@@ -59,6 +102,22 @@ export function resolveCatalogItem(
   }
 
   if (input.itemType === 'producto') {
+    const cmsProd = cms.productos.items.find(
+      (p) => p.id.toLowerCase() === key || p.slug.toLowerCase() === key
+    );
+    if (cmsProd) {
+      return {
+        itemType: 'producto',
+        itemId: cmsProd.id,
+        slug: cmsProd.slug,
+        title: cmsProd.title,
+        description: cmsProd.shippingNote || cmsProd.description,
+        unitPriceEur: cmsProd.priceEur,
+        unitPriceCents: Math.round(cmsProd.priceEur * 100),
+        quantity,
+        requiresShipping: true,
+      };
+    }
     const prod = KOSMO_PRODUCTS.find(
       (p) => p.id.toLowerCase() === key || p.slug.toLowerCase() === key
     );
@@ -78,6 +137,23 @@ export function resolveCatalogItem(
   }
 
   if (input.itemType === 'terapia') {
+    const cmsTer = cms.terapias.items.find(
+      (t) => t.id.toLowerCase() === key || t.slug.toLowerCase() === key
+    );
+    if (cmsTer) {
+      return {
+        itemType: 'terapia',
+        itemId: cmsTer.id,
+        slug: cmsTer.slug,
+        title: `Terapia: ${cmsTer.title}`,
+        description: cmsTer.description,
+        unitPriceEur: cmsTer.priceEur,
+        unitPriceCents: Math.round(cmsTer.priceEur * 100),
+        quantity,
+        requiresShipping: false,
+        calendlyUrl: cmsTer.calendlyUrl || undefined,
+      };
+    }
     const ter = KOSMO_THERAPIES.find(
       (t) =>
         t.id.toLowerCase() === key ||
@@ -100,6 +176,23 @@ export function resolveCatalogItem(
   }
 
   if (input.itemType === 'servicio') {
+    const cmsSrv = cms.servicios.items.find(
+      (s) => s.id.toLowerCase() === key || s.slug.toLowerCase() === key
+    );
+    if (cmsSrv && cmsSrv.priceEur) {
+      return {
+        itemType: 'servicio',
+        itemId: cmsSrv.id,
+        slug: cmsSrv.slug,
+        title: cmsSrv.title,
+        description: cmsSrv.description,
+        unitPriceEur: cmsSrv.priceEur,
+        unitPriceCents: Math.round(cmsSrv.priceEur * 100),
+        quantity,
+        requiresShipping: false,
+        calendlyUrl: cmsSrv.calendlyUrl || undefined,
+      };
+    }
     const srv = KOSMO_SERVICES.find(
       (s) => s.id.toLowerCase() === key || s.slug.toLowerCase() === key
     );
@@ -224,6 +317,7 @@ export async function createStripeCheckoutSession(
 
     ordersStore.set(session.id, record);
     ordersStore.set(orderId, record);
+    saveOrdersSnapshot();
 
     return {
       orderId,
@@ -271,6 +365,8 @@ export async function createStripeCheckoutSession(
 
   ordersStore.set(mockSessionId, mockRecord);
   ordersStore.set(orderId, mockRecord);
+  saveOrdersSnapshot();
+  notifyPaidOrderOnce(mockRecord);
 
   return {
     orderId,
@@ -309,6 +405,8 @@ export async function getOrderBySessionOrId(
         if (session.customer_details?.name) {
           record.customerName = session.customer_details.name;
         }
+        saveOrdersSnapshot();
+        notifyPaidOrderOnce(record);
       }
     } catch {
       // Keep current record state if Stripe lookup fails transiently
@@ -362,6 +460,8 @@ export function handleStripeWebhookEvent(
       if (session.customer_details?.name) {
         existing.customerName = session.customer_details.name;
       }
+      saveOrdersSnapshot();
+      notifyPaidOrderOnce(existing);
     }
   }
 

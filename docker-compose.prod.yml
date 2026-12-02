@@ -11,8 +11,11 @@ services:
     environment:
       PORT: 4000
       NODE_ENV: production
+      DATA_DIR: /app/storage
       CORS_ORIGIN: ${CORS_ORIGIN:-https://kosmokey.es}
       FRONTEND_URL: ${FRONTEND_URL:-https://kosmokey.es}
+    volumes:
+      - cms_storage_prod:/app/storage
     expose:
       - "4000"
     networks:
@@ -59,3 +62,4 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  cms_storage_prod:
