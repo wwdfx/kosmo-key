@@ -6,6 +6,7 @@ import {
   adminLoginHandler,
   adminMeHandler,
   getAdminOverviewHandler,
+  getAdminRevenueHandler,
   getPublicCmsHandler,
   resetCmsHandler,
   sendTestEmailHandler,
@@ -67,6 +68,7 @@ router.post(
   uploadImageHandler
 );
 router.get('/admin/submissions', requireAdminAuth, getAdminOverviewHandler);
+router.get('/admin/revenue', requireAdminAuth, getAdminRevenueHandler);
 router.post('/admin/test-email', requireAdminAuth, sendTestEmailHandler);
 
 export default router;

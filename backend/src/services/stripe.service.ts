@@ -424,6 +424,314 @@ export function listAllOrders(): OrderRecord[] {
   return Array.from(unique.values());
 }
 
+export interface ProcessedPaymentItem {
+  id: string;
+  orderId?: string;
+  customerName?: string;
+  customerEmail?: string;
+  description: string;
+  amountEur: number;
+  refundedEur: number;
+  currency: string;
+  status: 'PAID' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'PENDING' | 'FAILED';
+  source: 'stripe' | 'local';
+  receiptUrl?: string;
+  createdAt: string;
+}
+
+export interface MonthlyRevenuePoint {
+  key: string;
+  label: string;
+  revenueEur: number;
+  count: number;
+}
+
+export interface StripeRevenueSummary {
+  stripeMode: 'stripe_live' | 'stripe_test' | 'mock';
+  currency: 'EUR';
+  totalRevenueEur: number;
+  last30DaysRevenueEur: number;
+  todayRevenueEur: number;
+  averageOrderEur: number;
+  paidCount: number;
+  refundedCount: number;
+  pendingCount: number;
+  availableBalanceEur: number;
+  pendingBalanceEur: number;
+  monthlyRevenue: MonthlyRevenuePoint[];
+  recentPayments: ProcessedPaymentItem[];
+  syncedAt: string;
+  error?: string;
+}
+
+const MONTH_LABELS_ES = [
+  'Ene',
+  'Feb',
+  'Mar',
+  'Abr',
+  'May',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dic',
+];
+
+function buildLast6MonthsBuckets(): Map<string, MonthlyRevenuePoint> {
+  const buckets = new Map<string, MonthlyRevenuePoint>();
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    buckets.set(key, {
+      key,
+      label: `${MONTH_LABELS_ES[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(-2)}`,
+      revenueEur: 0,
+      count: 0,
+    });
+  }
+  return buckets;
+}
+
+export async function getStripeRevenueSummary(): Promise<StripeRevenueSummary> {
+  const stripeMode: 'stripe_live' | 'stripe_test' | 'mock' = stripeClient
+    ? env.STRIPE_SECRET_KEY.startsWith('sk_live_')
+      ? 'stripe_live'
+      : 'stripe_test'
+    : 'mock';
+
+  const nowMs = Date.now();
+  const thirtyDaysAgoMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+  const startOfToday = new Date();
+  startOfToday.setUTCHours(0, 0, 0, 0);
+  const todayMs = startOfToday.getTime();
+
+  const buckets = buildLast6MonthsBuckets();
+  const localOrders = listAllOrders();
+
+  if (stripeClient) {
+    try {
+      const [balance, chargesList, sessionsList] = await Promise.all([
+        stripeClient.balance.retrieve(),
+        stripeClient.charges.list({ limit: 100 }),
+        stripeClient.checkout.sessions.list({ limit: 100 }),
+      ]);
+
+      const eurAvailable =
+        balance.available
+          .filter((b) => b.currency.toLowerCase() === 'eur')
+          .reduce((sum, b) => sum + b.amount, 0) / 100;
+      const eurPending =
+        balance.pending
+          .filter((b) => b.currency.toLowerCase() === 'eur')
+          .reduce((sum, b) => sum + b.amount, 0) / 100;
+
+      // Map payment_intent -> session metadata (orderId, customer email/name)
+      const sessionByPi = new Map<
+        string,
+        { orderId?: string; email?: string; name?: string }
+      >();
+      let pendingSessionsCount = 0;
+
+      for (const s of sessionsList.data) {
+        if (s.status === 'open') pendingSessionsCount++;
+        const piId =
+          typeof s.payment_intent === 'string'
+            ? s.payment_intent
+            : s.payment_intent?.id;
+        if (piId) {
+          sessionByPi.set(piId, {
+            orderId: s.metadata?.orderId,
+            email: s.customer_details?.email || s.customer_email || undefined,
+            name: s.customer_details?.name || s.metadata?.customerName || undefined,
+          });
+        }
+      }
+
+      let totalRevenueCents = 0;
+      let last30DaysCents = 0;
+      let todayCents = 0;
+      let paidCount = 0;
+      let refundedCount = 0;
+
+      const payments: ProcessedPaymentItem[] = [];
+
+      for (const ch of chargesList.data) {
+        const createdMs = ch.created * 1000;
+        const piId =
+          typeof ch.payment_intent === 'string'
+            ? ch.payment_intent
+            : ch.payment_intent?.id;
+        const matchedSession = piId ? sessionByPi.get(piId) : undefined;
+        const matchedLocal = matchedSession?.orderId
+          ? ordersStore.get(matchedSession.orderId)
+          : undefined;
+
+        const netCents = ch.paid && ch.status === 'succeeded'
+          ? Math.max(0, ch.amount - ch.amount_refunded)
+          : 0;
+
+        let status: ProcessedPaymentItem['status'] = 'PENDING';
+        if (ch.refunded) {
+          status = 'REFUNDED';
+          refundedCount++;
+        } else if (ch.amount_refunded > 0) {
+          status = 'PARTIALLY_REFUNDED';
+          paidCount++;
+        } else if (ch.paid && ch.status === 'succeeded') {
+          status = 'PAID';
+          paidCount++;
+        } else if (ch.status === 'failed') {
+          status = 'FAILED';
+        }
+
+        if (netCents > 0) {
+          totalRevenueCents += netCents;
+          if (createdMs >= thirtyDaysAgoMs) last30DaysCents += netCents;
+          if (createdMs >= todayMs) todayCents += netCents;
+
+          const d = new Date(createdMs);
+          const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+          const bucket = buckets.get(key);
+          if (bucket) {
+            bucket.revenueEur = Math.round((bucket.revenueEur + netCents / 100) * 100) / 100;
+            bucket.count += 1;
+          }
+        }
+
+        const itemDesc = matchedLocal
+          ? matchedLocal.items.map((i) => `${i.quantity}× ${i.title}`).join(', ')
+          : ch.description || ch.statement_descriptor || 'Pago Kosmo Key';
+
+        payments.push({
+          id: ch.id,
+          orderId: matchedSession?.orderId,
+          customerName:
+            ch.billing_details?.name || matchedSession?.name || undefined,
+          customerEmail:
+            ch.billing_details?.email ||
+            ch.receipt_email ||
+            matchedSession?.email ||
+            undefined,
+          description: itemDesc,
+          amountEur: Math.round(ch.amount) / 100,
+          refundedEur: Math.round(ch.amount_refunded) / 100,
+          currency: ch.currency.toUpperCase(),
+          status,
+          source: 'stripe',
+          receiptUrl: ch.receipt_url || undefined,
+          createdAt: new Date(createdMs).toISOString(),
+        });
+      }
+
+      const totalRevenueEur = Math.round(totalRevenueCents) / 100;
+      const averageOrderEur =
+        paidCount > 0 ? Math.round((totalRevenueEur / paidCount) * 100) / 100 : 0;
+
+      return {
+        stripeMode,
+        currency: 'EUR',
+        totalRevenueEur,
+        last30DaysRevenueEur: Math.round(last30DaysCents) / 100,
+        todayRevenueEur: Math.round(todayCents) / 100,
+        averageOrderEur,
+        paidCount,
+        refundedCount,
+        pendingCount: pendingSessionsCount,
+        availableBalanceEur: Math.round(eurAvailable * 100) / 100,
+        pendingBalanceEur: Math.round(eurPending * 100) / 100,
+        monthlyRevenue: Array.from(buckets.values()),
+        recentPayments: payments.slice(0, 50),
+        syncedAt: new Date().toISOString(),
+      };
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Stripe analytics lookup failed.';
+      console.error('[stripe.service] getStripeRevenueSummary error:', message);
+      return buildLocalFallbackSummary(stripeMode, localOrders, buckets, message);
+    }
+  }
+
+  return buildLocalFallbackSummary(stripeMode, localOrders, buckets);
+}
+
+function buildLocalFallbackSummary(
+  stripeMode: 'stripe_live' | 'stripe_test' | 'mock',
+  orders: OrderRecord[],
+  buckets: Map<string, MonthlyRevenuePoint>,
+  error?: string
+): StripeRevenueSummary {
+  const nowMs = Date.now();
+  const thirtyDaysAgoMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+  const startOfToday = new Date();
+  startOfToday.setUTCHours(0, 0, 0, 0);
+  const todayMs = startOfToday.getTime();
+
+  let totalRevenueEur = 0;
+  let last30DaysRevenueEur = 0;
+  let todayRevenueEur = 0;
+  let paidCount = 0;
+  let pendingCount = 0;
+
+  const recentPayments: ProcessedPaymentItem[] = orders
+    .slice()
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map((o) => {
+      const ts = Date.parse(o.paidAt || o.createdAt);
+      if (o.status === 'PAID') {
+        paidCount++;
+        totalRevenueEur += o.totalEur;
+        if (ts >= thirtyDaysAgoMs) last30DaysRevenueEur += o.totalEur;
+        if (ts >= todayMs) todayRevenueEur += o.totalEur;
+
+        const d = new Date(ts);
+        const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+        const bucket = buckets.get(key);
+        if (bucket) {
+          bucket.revenueEur = Math.round((bucket.revenueEur + o.totalEur) * 100) / 100;
+          bucket.count += 1;
+        }
+      } else if (o.status === 'PENDING') {
+        pendingCount++;
+      }
+
+      return {
+        id: o.stripeSessionId,
+        orderId: o.orderId,
+        customerName: o.customerName,
+        customerEmail: o.customerEmail,
+        description: o.items.map((i) => `${i.quantity}× ${i.title}`).join(', '),
+        amountEur: o.totalEur,
+        refundedEur: 0,
+        currency: o.currency,
+        status: o.status === 'PAID' ? 'PAID' : o.status === 'CANCELLED' ? 'FAILED' : 'PENDING',
+        source: 'local',
+        createdAt: o.createdAt,
+      };
+    });
+
+  return {
+    stripeMode,
+    currency: 'EUR',
+    totalRevenueEur: Math.round(totalRevenueEur * 100) / 100,
+    last30DaysRevenueEur: Math.round(last30DaysRevenueEur * 100) / 100,
+    todayRevenueEur: Math.round(todayRevenueEur * 100) / 100,
+    averageOrderEur:
+      paidCount > 0 ? Math.round((totalRevenueEur / paidCount) * 100) / 100 : 0,
+    paidCount,
+    refundedCount: 0,
+    pendingCount,
+    availableBalanceEur: 0,
+    pendingBalanceEur: 0,
+    monthlyRevenue: Array.from(buckets.values()),
+    recentPayments: recentPayments.slice(0, 50),
+    syncedAt: new Date().toISOString(),
+    error,
+  };
+}
+
 export function handleStripeWebhookEvent(
   rawBody: Buffer,
   signature: string | undefined

@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  CreditCard,
   ExternalLink,
   FileText,
   Globe,
@@ -14,11 +15,14 @@ import {
   Mail,
   Package,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Sparkles,
   Trash2,
+  TrendingUp,
   Users,
+  Wallet,
   Wind,
   Briefcase,
 } from "lucide-react";
@@ -27,6 +31,7 @@ import ImageField from "../components/admin/ImageField";
 import type { CmsContent, CmsLegalPage } from "../types/cms";
 
 type SectionTab =
+  | "payments"
   | "home"
   | "team"
   | "servicios"
@@ -37,6 +42,42 @@ type SectionTab =
   | "site"
   | "legal"
   | "inbox";
+
+interface StripeRevenueSummary {
+  stripeMode: "stripe_live" | "stripe_test" | "mock";
+  currency: "EUR";
+  totalRevenueEur: number;
+  last30DaysRevenueEur: number;
+  todayRevenueEur: number;
+  averageOrderEur: number;
+  paidCount: number;
+  refundedCount: number;
+  pendingCount: number;
+  availableBalanceEur: number;
+  pendingBalanceEur: number;
+  monthlyRevenue: Array<{
+    key: string;
+    label: string;
+    revenueEur: number;
+    count: number;
+  }>;
+  recentPayments: Array<{
+    id: string;
+    orderId?: string;
+    customerName?: string;
+    customerEmail?: string;
+    description: string;
+    amountEur: number;
+    refundedEur: number;
+    currency: string;
+    status: "PAID" | "REFUNDED" | "PARTIALLY_REFUNDED" | "PENDING" | "FAILED";
+    source: "stripe" | "local";
+    receiptUrl?: string;
+    createdAt: string;
+  }>;
+  syncedAt: string;
+  error?: string;
+}
 
 interface AdminOverview {
   submissions: {
@@ -69,11 +110,22 @@ interface AdminOverview {
   smtp: {
     configured: boolean;
     connected: boolean;
+    provider?: string;
     host: string;
     port: number;
     user: string;
     error?: string;
   };
+  revenue: StripeRevenueSummary;
+}
+
+function formatEur(value: number): string {
+  return new Intl.NumberFormat("es-ES", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(value);
 }
 
 const TOKEN_KEY = "kosmokey_admin_token";
@@ -124,7 +176,7 @@ export default function AdminPage() {
   const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(
     null
   );
-  const [activeTab, setActiveTab] = useState<SectionTab>("home");
+  const [activeTab, setActiveTab] = useState<SectionTab>("payments");
   const [legalSubTab, setLegalSubTab] =
     useState<keyof CmsContent["legal"]>("avisoLegal");
 
@@ -187,7 +239,7 @@ export default function AdminPage() {
   }, [token]);
 
   useEffect(() => {
-    if (token && activeTab === "inbox") {
+    if (token && (activeTab === "inbox" || activeTab === "payments")) {
       void loadOverview();
     }
   }, [token, activeTab, loadOverview]);
@@ -385,6 +437,7 @@ export default function AdminPage() {
     label: string;
     icon: React.ReactNode;
   }> = [
+    { id: "payments", label: "Ingresos y Pagos", icon: <TrendingUp size={16} /> },
     { id: "home", label: "Inicio", icon: <Home size={16} /> },
     { id: "team", label: "Equipo", icon: <Users size={16} /> },
     { id: "servicios", label: "Servicios", icon: <Briefcase size={16} /> },
@@ -394,7 +447,7 @@ export default function AdminPage() {
     { id: "experiencias", label: "Experiencias", icon: <Sparkles size={16} /> },
     { id: "site", label: "Header / Footer", icon: <Globe size={16} /> },
     { id: "legal", label: "Legales", icon: <FileText size={16} /> },
-    { id: "inbox", label: "Pedidos y SMTP", icon: <Inbox size={16} /> },
+    { id: "inbox", label: "Mensajes y Correo", icon: <Inbox size={16} /> },
   ];
 
   function renderLegalEditor(key: keyof CmsContent["legal"]) {
@@ -549,7 +602,7 @@ export default function AdminPage() {
             Ver sitio <ExternalLink size={13} />
           </a>
 
-          {activeTab !== "inbox" && (
+          {activeTab !== "inbox" && activeTab !== "payments" && (
             <button
               type="button"
               disabled={saving}
@@ -617,6 +670,307 @@ export default function AdminPage() {
 
         {/* Main Editor Area */}
         <main className="flex min-w-0 flex-col gap-6 pb-20">
+          {/* 0. INGRESOS Y PAGOS (STRIPE ANALYTICS) */}
+          {activeTab === "payments" && (() => {
+            const rev = overview?.revenue;
+            const maxMonthly = Math.max(
+              1,
+              ...(rev?.monthlyRevenue.map((m) => m.revenueEur) || [1])
+            );
+
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-[20px] font-bold uppercase">
+                      Ingresos y Pagos Procesados
+                    </h2>
+                    {rev?.syncedAt && (
+                      <p className="mt-0.5 text-[12px] text-white/55">
+                        Sincronizado con Stripe ·{" "}
+                        {new Date(rev.syncedAt).toLocaleString("es-ES")}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {rev && (
+                      <span
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
+                          rev.stripeMode === "stripe_live"
+                            ? "bg-(--accent-green)/15 text-(--accent-green) ring-1 ring-(--accent-green)/40"
+                            : "bg-yellow-500/15 text-yellow-300 ring-1 ring-yellow-400/40"
+                        }`}
+                      >
+                        {rev.stripeMode === "stripe_live"
+                          ? "Stripe Live"
+                          : rev.stripeMode === "stripe_test"
+                            ? "Stripe Test"
+                            : "Modo Local"}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={loadingOverview}
+                      onClick={() => void loadOverview()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-4 py-1.5 text-[12px] hover:bg-white/10 disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        size={13}
+                        className={loadingOverview ? "animate-spin" : ""}
+                      />
+                      Actualizar
+                    </button>
+                  </div>
+                </div>
+
+                {rev?.error && (
+                  <div className="rounded-xl border border-yellow-500/40 bg-yellow-500/10 px-4 py-3 text-[12px] text-yellow-200">
+                    Aviso Stripe: {rev.error} (mostrando datos locales).
+                  </div>
+                )}
+
+                {/* 4 KPI Cards */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className={cardCls}>
+                    <div className="flex items-center justify-between text-white/60">
+                      <span className="text-[11px] font-bold uppercase">
+                        Ingresos Totales
+                      </span>
+                      <TrendingUp size={16} className="text-(--accent-green)" />
+                    </div>
+                    <div className="text-[28px] font-bold text-(--accent-green)">
+                      {rev ? formatEur(rev.totalRevenueEur) : "—"}
+                    </div>
+                    <p className="text-[12px] text-white/60">
+                      Últimos 30 días:{" "}
+                      <span className="text-white">
+                        {rev ? formatEur(rev.last30DaysRevenueEur) : "—"}
+                      </span>
+                      {" · "}Hoy:{" "}
+                      <span className="text-white">
+                        {rev ? formatEur(rev.todayRevenueEur) : "—"}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className={cardCls}>
+                    <div className="flex items-center justify-between text-white/60">
+                      <span className="text-[11px] font-bold uppercase">
+                        Pagos Procesados
+                      </span>
+                      <CreditCard size={16} className="text-(--accent-green)" />
+                    </div>
+                    <div className="text-[28px] font-bold text-white">
+                      {rev ? rev.paidCount : "—"}
+                    </div>
+                    <p className="text-[12px] text-white/60">
+                      Pendientes:{" "}
+                      <span className="text-white">
+                        {rev ? rev.pendingCount : 0}
+                      </span>
+                      {" · "}Reembolsados:{" "}
+                      <span className="text-white">
+                        {rev ? rev.refundedCount : 0}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className={cardCls}>
+                    <div className="flex items-center justify-between text-white/60">
+                      <span className="text-[11px] font-bold uppercase">
+                        Ticket Medio
+                      </span>
+                      <Sparkles size={16} className="text-(--accent-green)" />
+                    </div>
+                    <div className="text-[28px] font-bold text-white">
+                      {rev ? formatEur(rev.averageOrderEur) : "—"}
+                    </div>
+                    <p className="text-[12px] text-white/60">
+                      Promedio neto por pago completado
+                    </p>
+                  </div>
+
+                  <div className={cardCls}>
+                    <div className="flex items-center justify-between text-white/60">
+                      <span className="text-[11px] font-bold uppercase">
+                        Saldo Stripe (EUR)
+                      </span>
+                      <Wallet size={16} className="text-(--accent-green)" />
+                    </div>
+                    <div className="text-[28px] font-bold text-white">
+                      {rev ? formatEur(rev.availableBalanceEur) : "—"}
+                    </div>
+                    <p className="text-[12px] text-white/60">
+                      Pendiente de liquidar:{" "}
+                      <span className="text-white">
+                        {rev ? formatEur(rev.pendingBalanceEur) : "—"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                {/* 6-Month Revenue Chart */}
+                <div className={cardCls}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
+                      Evolución de Ingresos (Últimos 6 meses)
+                    </h3>
+                  </div>
+                  <div className="grid h-48 grid-cols-6 items-end gap-3 pt-6">
+                    {(rev?.monthlyRevenue || []).map((m) => {
+                      const heightPct =
+                        m.revenueEur > 0
+                          ? Math.max(10, Math.round((m.revenueEur / maxMonthly) * 100))
+                          : 4;
+                      return (
+                        <div
+                          key={m.key}
+                          className="flex h-full flex-col items-center justify-end gap-2"
+                        >
+                          <span className="text-[11px] font-bold text-white/85">
+                            {m.revenueEur > 0 ? formatEur(m.revenueEur) : "0€"}
+                          </span>
+                          <div className="flex w-full flex-1 items-end justify-center">
+                            <div
+                              style={{ height: `${heightPct}%` }}
+                              className={`w-full max-w-[54px] rounded-t-lg transition-all ${
+                                m.revenueEur > 0
+                                  ? "bg-gradient-to-t from-(--accent-green)/40 to-(--accent-green)"
+                                  : "bg-white/10"
+                              }`}
+                            />
+                          </div>
+                          <div className="text-center">
+                            <div className="text-[11px] uppercase text-white/70">
+                              {m.label}
+                            </div>
+                            <div className="text-[10px] text-white/40">
+                              {m.count} {m.count === 1 ? "pago" : "pagos"}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Recent Processed Payments Table */}
+                <div className={cardCls}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
+                      Últimos Pagos Procesados ({rev?.recentPayments.length ?? 0})
+                    </h3>
+                  </div>
+
+                  {rev && rev.recentPayments.length > 0 ? (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
+                        <thead>
+                          <tr className="border-b border-white/10 text-[11px] uppercase text-white/50">
+                            <th className="py-2.5 pr-4">Fecha</th>
+                            <th className="py-2.5 pr-4">Cliente</th>
+                            <th className="py-2.5 pr-4">Concepto / Pedido</th>
+                            <th className="py-2.5 pr-4">Importe</th>
+                            <th className="py-2.5 pr-4">Estado</th>
+                            <th className="py-2.5 text-right">Recibo</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rev.recentPayments.map((pay) => (
+                            <tr
+                              key={pay.id}
+                              className="border-b border-white/5 hover:bg-white/[0.02]"
+                            >
+                              <td className="py-3 pr-4 whitespace-nowrap text-white/70">
+                                {new Date(pay.createdAt).toLocaleDateString(
+                                  "es-ES",
+                                  {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                  }
+                                )}
+                              </td>
+                              <td className="py-3 pr-4">
+                                <div className="font-bold text-white">
+                                  {pay.customerName || "Cliente Stripe"}
+                                </div>
+                                <div className="text-[12px] text-white/55">
+                                  {pay.customerEmail || "—"}
+                                </div>
+                              </td>
+                              <td className="py-3 pr-4">
+                                <div className="text-white/90">
+                                  {pay.description}
+                                </div>
+                                {pay.orderId && (
+                                  <div className="text-[11px] text-white/45">
+                                    Ref: {pay.orderId}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 pr-4 whitespace-nowrap font-bold text-(--accent-green)">
+                                {formatEur(pay.amountEur)}
+                                {pay.refundedEur > 0 && (
+                                  <div className="text-[11px] font-normal text-red-300">
+                                    -{formatEur(pay.refundedEur)} reemb.
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 pr-4 whitespace-nowrap">
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                                    pay.status === "PAID"
+                                      ? "bg-(--accent-green)/15 text-(--accent-green)"
+                                      : pay.status === "PENDING"
+                                        ? "bg-yellow-500/15 text-yellow-300"
+                                        : "bg-red-500/15 text-red-300"
+                                  }`}
+                                >
+                                  {pay.status === "PAID"
+                                    ? "Pagado"
+                                    : pay.status === "PENDING"
+                                      ? "Pendiente"
+                                      : pay.status === "REFUNDED"
+                                        ? "Reembolsado"
+                                        : pay.status === "PARTIALLY_REFUNDED"
+                                          ? "Reemb. parcial"
+                                          : "Fallido"}
+                                </span>
+                              </td>
+                              <td className="py-3 text-right whitespace-nowrap">
+                                {pay.receiptUrl ? (
+                                  <a
+                                    href={pay.receiptUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[12px] text-(--accent-green) hover:underline"
+                                  >
+                                    Ver recibo <ExternalLink size={12} />
+                                  </a>
+                                ) : (
+                                  <span className="text-[12px] text-white/35">
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="py-4 text-[13px] text-white/50">
+                      {loadingOverview
+                        ? "Cargando pagos desde Stripe..."
+                        : "Aún no hay pagos procesados en Stripe."}
+                    </p>
+                  )}
+                </div>
+              </>
+            );
+          })()}
+
           {/* 1. HOME */}
           {activeTab === "home" && (
             <>
@@ -2903,12 +3257,12 @@ export default function AdminPage() {
             </>
           )}
 
-          {/* 10. INBOX & SMTP */}
+          {/* 10. INBOX & MAIL */}
           {activeTab === "inbox" && (
             <>
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Pedidos, Mensajes y SMTP
+                  Mensajes, Leads y Correo
                 </h2>
                 <button
                   type="button"
@@ -2923,7 +3277,7 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="flex items-center gap-2 text-[14px] font-bold uppercase text-(--accent-green)">
-                      <Mail size={16} /> Estado SMTP (Hostinger)
+                      <Mail size={16} /> Estado Correo (Hostinger Mail API)
                     </h3>
                     {overview?.smtp ? (
                       <p className="mt-1 text-[13px] text-white/75">

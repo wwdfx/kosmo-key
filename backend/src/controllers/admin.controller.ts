@@ -13,7 +13,10 @@ import {
   sendTestEmail,
   verifySmtpConnection,
 } from '../services/email.service.js';
-import { listAllOrders } from '../services/stripe.service.js';
+import {
+  getStripeRevenueSummary,
+  listAllOrders,
+} from '../services/stripe.service.js';
 import type { CmsContent } from '../models/cms.types.js';
 
 export function getPublicCmsHandler(_req: Request, res: Response): void {
@@ -94,13 +97,25 @@ export async function getAdminOverviewHandler(
 ): Promise<void> {
   const submissions = getSubmissions();
   const orders = listAllOrders();
-  const smtp = await verifySmtpConnection();
+  const [smtp, revenue] = await Promise.all([
+    verifySmtpConnection(),
+    getStripeRevenueSummary(),
+  ]);
 
   res.json({
     submissions,
     orders,
     smtp,
+    revenue,
   });
+}
+
+export async function getAdminRevenueHandler(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  const revenue = await getStripeRevenueSummary();
+  res.json(revenue);
 }
 
 export async function sendTestEmailHandler(
