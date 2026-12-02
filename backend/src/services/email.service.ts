@@ -1,8 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import nodemailer, { type Transporter } from 'nodemailer';
 import {
   AccountApi,
   Configuration,
   SendApi,
+  type V1SendAttachment,
   type V1SendRequest,
 } from 'hostinger-mail-api-sdk';
 import {
@@ -11,6 +14,25 @@ import {
   isSmtpConfigured,
 } from '../config/env.js';
 import type { OrderRecord } from '../models/catalog.types.js';
+
+const LOGO_CID = 'kosmokey-logo';
+let cachedLogoBase64: string | null | undefined;
+
+function getLogoBase64(): string | null {
+  if (cachedLogoBase64 !== undefined) return cachedLogoBase64;
+  const candidates = [
+    path.resolve(process.cwd(), 'assets/kosmokey-logo.png'),
+    path.resolve(process.cwd(), 'backend/assets/kosmokey-logo.png'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      cachedLogoBase64 = fs.readFileSync(candidate).toString('base64');
+      return cachedLogoBase64;
+    }
+  }
+  cachedLogoBase64 = null;
+  return null;
+}
 
 let transporter: Transporter | null = null;
 let cachedMailboxId: string | null = env.HOSTINGER_MAILBOX_ID || null;
@@ -84,11 +106,14 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const FONT_NUNITO_EXPANDED = `font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-variation-settings:'YTLC' 500,'wdth' 125;font-stretch:125%;letter-spacing:0.05em;`;
+const FONT_REDHAT = `font-family:'Red Hat Display','Nunito Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;letter-spacing:0.03em;`;
+
 function kosmoPillButton(label: string, href: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 8px auto;">
     <tr>
       <td align="center" bgcolor="#112107" style="background:linear-gradient(135deg,#182f0a 0%,#0b1505 55%,#142808 100%);border:1px solid rgba(176,255,50,0.55);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,0.55);">
-        <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 34px;font-family:'Nunito Sans','Red Hat Display',Arial,Helvetica,sans-serif;font-size:13px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#b0ff32;text-decoration:none;white-space:nowrap;">
+        <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 34px;${FONT_NUNITO_EXPANDED}font-size:13px;font-weight:400;text-transform:uppercase;color:#b0ff32;text-decoration:none;white-space:nowrap;">
           ${escapeHtml(label)}
         </a>
       </td>
@@ -100,10 +125,10 @@ function kosmoQuoteCard(label: string, contentHtml: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;background-color:#0e0e0e;border:1px solid #1f1f1f;border-left:2px solid #b0ff32;border-radius:12px;">
     <tr>
       <td style="padding:18px 22px;">
-        <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#b0ff32;margin-bottom:8px;">
+        <div style="${FONT_NUNITO_EXPANDED}font-size:11px;font-weight:700;text-transform:uppercase;color:#b0ff32;margin-bottom:8px;">
           ${escapeHtml(label)}
         </div>
-        <div style="font-family:'Red Hat Display','Nunito Sans',Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#eaeaea;">
+        <div style="${FONT_REDHAT}font-size:14px;line-height:1.75;color:#eaeaea;">
           ${contentHtml}
         </div>
       </td>
@@ -118,6 +143,10 @@ function wrapKosmoTemplate(params: {
   bodyHtml: string;
 }): string {
   const { eyebrow, headline, preheader, bodyHtml } = params;
+  const hasLogo = Boolean(getLogoBase64());
+  const logoHtml = hasLogo
+    ? `<img src="cid:${LOGO_CID}" width="236" height="42" alt="Kosmo Key" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:236px;max-width:100%;height:auto;" />`
+    : `<div style="${FONT_NUNITO_EXPANDED}font-size:21px;font-weight:700;letter-spacing:0.28em;text-transform:uppercase;color:#ffffff;">KOSM<span style="color:#b0ff32;">O</span> KEY</div>`;
 
   return `<!doctype html>
 <html lang="es" xmlns="http://www.w3.org/1999/xhtml">
@@ -129,18 +158,30 @@ function wrapKosmoTemplate(params: {
     <title>${escapeHtml(headline)} — Kosmo Key</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wdth,wght@125,400;125,700&family=Red+Hat+Display:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wdth,wght,YTLC@0,6..12,75..125,200..1000,440..540;1,6..12,75..125,200..1000,440..540&family=Red+Hat+Display:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet" />
     <style>
+      @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wdth,wght,YTLC@0,6..12,75..125,200..1000,440..540;1,6..12,75..125,200..1000,440..540&family=Red+Hat+Display:ital,wght@0,300..900;1,300..900&display=swap');
       :root { color-scheme: dark; supported-color-schemes: dark; }
       body, table, td { margin: 0; padding: 0; }
+      .kk-expanded {
+        font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif !important;
+        font-variation-settings: "YTLC" 500, "wdth" 125 !important;
+        font-stretch: 125% !important;
+        letter-spacing: 0.05em !important;
+      }
+      .kk-redhat {
+        font-family: 'Red Hat Display', 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif !important;
+        font-variation-settings: normal !important;
+        font-stretch: 100% !important;
+      }
       @media only screen and (max-width: 620px) {
         .kk-shell { padding: 16px 10px !important; }
         .kk-pad { padding: 28px 22px !important; }
-        .kk-title { font-size: 20px !important; }
+        .kk-title { font-size: 19px !important; }
       }
     </style>
   </head>
-  <body bgcolor="#000000" style="margin:0;padding:0;background-color:#000000;color:#ffffff;-webkit-font-smoothing:antialiased;">
+  <body bgcolor="#000000" class="kk-expanded" style="margin:0;padding:0;background-color:#000000;color:#ffffff;${FONT_NUNITO_EXPANDED}-webkit-font-smoothing:antialiased;">
     <!-- Hidden Inbox Preheader -->
     <div style="display:none;font-size:1px;color:#000000;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
       ${escapeHtml(preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
@@ -151,19 +192,17 @@ function wrapKosmoTemplate(params: {
         <td align="center">
           <!-- Main Kosmo Key Container -->
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;background-color:#080808;border:1px solid #222222;border-radius:24px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,0.85);">
-            <!-- Top Organic Moss Banner & Wordmark -->
+            <!-- Top Organic Moss Banner & Logo -->
             <tr>
               <td align="center" bgcolor="#091205" style="background:radial-gradient(ellipse at top,#1c380c 0%,#0b1506 52%,#080808 100%);padding:40px 32px 32px 32px;border-bottom:1px solid #1d2914;">
-                <a href="https://kosmokey.es" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:#ffffff;">
-                  <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:21px;font-weight:700;letter-spacing:0.32em;text-transform:uppercase;color:#ffffff;">
-                    KOSM<span style="color:#b0ff32;">O</span> KEY
-                  </div>
+                <a href="https://kosmokey.es" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-block;">
+                  ${logoHtml}
                 </a>
-                <div style="width:44px;height:1px;background-color:#b0ff32;opacity:0.55;margin:18px auto 16px auto;"></div>
-                <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#b0ff32;">
+                <div style="width:44px;height:1px;background-color:#b0ff32;opacity:0.55;margin:20px auto 16px auto;"></div>
+                <div class="kk-expanded" style="${FONT_NUNITO_EXPANDED}font-size:11px;font-weight:700;text-transform:uppercase;color:#b0ff32;">
                   ${escapeHtml(eyebrow)}
                 </div>
-                <h1 class="kk-title" style="margin:12px 0 0 0;font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;line-height:1.35;letter-spacing:0.08em;text-transform:uppercase;color:#ffffff;">
+                <h1 class="kk-title kk-expanded" style="margin:12px 0 0 0;${FONT_NUNITO_EXPANDED}font-size:22px;font-weight:700;line-height:1.4;text-transform:uppercase;color:#ffffff;">
                   ${escapeHtml(headline)}
                 </h1>
               </td>
@@ -171,7 +210,7 @@ function wrapKosmoTemplate(params: {
 
             <!-- Main Body -->
             <tr>
-              <td class="kk-pad" style="padding:36px 40px 34px 40px;font-family:'Red Hat Display','Nunito Sans',Arial,Helvetica,sans-serif;font-size:15px;line-height:1.8;letter-spacing:0.03em;color:#e8e8e8;background-color:#080808;">
+              <td class="kk-pad kk-expanded" style="padding:36px 40px 34px 40px;${FONT_NUNITO_EXPANDED}font-size:15px;line-height:1.85;color:#e8e8e8;background-color:#080808;">
                 ${bodyHtml}
               </td>
             </tr>
@@ -182,19 +221,19 @@ function wrapKosmoTemplate(params: {
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
                   <tr>
                     <td style="padding:0 10px;">
-                      <a href="https://kosmokey.es/servicios" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Servicios</a>
+                      <a href="https://kosmokey.es/servicios" class="kk-expanded" style="${FONT_NUNITO_EXPANDED}font-size:10px;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Servicios</a>
                     </td>
                     <td style="color:#3a3a3a;font-size:10px;">·</td>
                     <td style="padding:0 10px;">
-                      <a href="https://kosmokey.es/terapias" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Terapias</a>
+                      <a href="https://kosmokey.es/terapias" class="kk-expanded" style="${FONT_NUNITO_EXPANDED}font-size:10px;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Terapias</a>
                     </td>
                     <td style="color:#3a3a3a;font-size:10px;">·</td>
                     <td style="padding:0 10px;">
-                      <a href="https://kosmokey.es/programas" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Programas</a>
+                      <a href="https://kosmokey.es/programas" class="kk-expanded" style="${FONT_NUNITO_EXPANDED}font-size:10px;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Programas</a>
                     </td>
                     <td style="color:#3a3a3a;font-size:10px;">·</td>
                     <td style="padding:0 10px;">
-                      <a href="https://kosmokey.es/productos" style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Productos</a>
+                      <a href="https://kosmokey.es/productos" class="kk-expanded" style="${FONT_NUNITO_EXPANDED}font-size:10px;text-transform:uppercase;color:#bdbdbd;text-decoration:none;">Productos</a>
                     </td>
                   </tr>
                 </table>
@@ -203,16 +242,16 @@ function wrapKosmoTemplate(params: {
 
             <!-- Footer matching Kosmo Key Website -->
             <tr>
-              <td align="center" style="padding:28px 32px 32px 32px;background-color:#000000;font-family:'Red Hat Display',Arial,Helvetica,sans-serif;font-size:12px;line-height:1.8;color:#8a8a8a;">
-                <div style="font-family:'Nunito Sans',Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#ffffff;margin-bottom:8px;">
+              <td align="center" style="padding:28px 32px 32px 32px;background-color:#000000;${FONT_REDHAT}font-size:12px;line-height:1.8;color:#8a8a8a;">
+                <div class="kk-redhat" style="${FONT_REDHAT}font-size:12px;color:#ffffff;margin-bottom:8px;">
                   Un ecosistema de desarrollo humano
                 </div>
-                <div style="margin-bottom:10px;">
-                  <a href="https://wa.me/+34640205150" style="color:#b0ff32;text-decoration:none;">WhatsApp</a>
+                <div class="kk-redhat" style="margin-bottom:10px;">
+                  <a href="https://wa.me/+34640205150" style="${FONT_REDHAT}color:#b0ff32;text-decoration:none;">WhatsApp</a>
                   &nbsp;&nbsp;·&nbsp;&nbsp;
-                  <a href="mailto:info@kosmokey.es" style="color:#b0ff32;text-decoration:none;">info@kosmokey.es</a>
+                  <a href="mailto:info@kosmokey.es" style="${FONT_REDHAT}color:#b0ff32;text-decoration:none;">info@kosmokey.es</a>
                   &nbsp;&nbsp;·&nbsp;&nbsp;
-                  <a href="https://www.instagram.com/kosmokey.collective" style="color:#b0ff32;text-decoration:none;">Instagram</a>
+                  <a href="https://www.instagram.com/kosmokey.collective" style="${FONT_REDHAT}color:#b0ff32;text-decoration:none;">Instagram</a>
                 </div>
                 <div style="font-size:11px;color:#5c5c5c;">
                   © ${new Date().getFullYear()} Kosmo Key · <a href="https://kosmokey.es" style="color:#7c7c7c;text-decoration:none;">kosmokey.es</a>
@@ -239,6 +278,8 @@ async function sendMailSafe(options: {
   provider?: string;
   error?: string;
 }> {
+  const logoBase64 = getLogoBase64();
+
   // 1. Preferred: Hostinger Mail API SDK
   if (isHostingerMailApiConfigured) {
     try {
@@ -248,12 +289,24 @@ async function sendMailSafe(options: {
         throw new Error('No managed Hostinger mailbox found for this API key.');
       }
       const sendApi = new SendApi(cfg);
+      const attachments: V1SendAttachment[] | undefined = logoBase64
+        ? [
+            {
+              filename: 'kosmokey-logo.png',
+              content: logoBase64,
+              contentType: 'image/png',
+              cid: LOGO_CID,
+              encoding: 'base64',
+            },
+          ]
+        : undefined;
       const payload = {
         to: [options.to],
         displayName: env.HOSTINGER_MAIL_DISPLAY_NAME,
         subject: options.subject,
         text: options.text,
         html: options.html,
+        ...(attachments ? { attachments } : {}),
       } as V1SendRequest;
       await sendApi.sendEmail(mailbox.resourceId, payload);
       return {
@@ -289,6 +342,16 @@ async function sendMailSafe(options: {
       subject: options.subject,
       html: options.html,
       text: options.text,
+      attachments: logoBase64
+        ? [
+            {
+              filename: 'kosmokey-logo.png',
+              content: Buffer.from(logoBase64, 'base64'),
+              contentType: 'image/png',
+              cid: LOGO_CID,
+            },
+          ]
+        : undefined,
     });
     return { sent: true, provider: 'smtp', messageId: info.messageId };
   } catch (err) {

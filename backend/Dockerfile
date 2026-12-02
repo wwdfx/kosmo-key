@@ -18,6 +18,7 @@ COPY package*.json ./
 RUN npm install --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
+COPY assets ./assets
 
 RUN mkdir -p /app/storage/uploads && chown -R node:node /app/storage
 
