@@ -54,7 +54,7 @@ function TeamModal({ member, onClose }: TeamModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-10 md:cursor-none"
+      className="fixed inset-0 z-50 md:cursor-none"
       onMouseMove={(e) => setPos({ x: e.clientX, y: e.clientY })}
       onClick={close}
     >
