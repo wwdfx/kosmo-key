@@ -1,6 +1,11 @@
 import express from 'express';
 import cors from 'cors';
-import { env, isSmtpConfigured, isStripeConfigured } from './config/env.js';
+import {
+  env,
+  isHostingerMailApiConfigured,
+  isSmtpConfigured,
+  isStripeConfigured,
+} from './config/env.js';
 import healthRouter from './routes/health.routes.js';
 import apiRouter from './routes/courses.routes.js';
 import adminRouter from './routes/admin.routes.js';
@@ -41,9 +46,14 @@ app.use('/api', adminRouter);
 app.use('/api', apiRouter);
 
 app.listen(env.PORT, '0.0.0.0', () => {
+  const mailMode = isHostingerMailApiConfigured
+    ? 'Hostinger Mail API'
+    : isSmtpConfigured
+      ? `SMTP (${env.SMTP_USER})`
+      : 'Disabled';
   console.log(
     `[kosmo-key-backend] API listening on http://localhost:${env.PORT} (Stripe: ${
       isStripeConfigured ? 'Live/Configured' : 'Mock'
-    } | SMTP: ${isSmtpConfigured ? env.SMTP_USER : 'Disabled'})`
+    } | Mail: ${mailMode})`
   );
 });

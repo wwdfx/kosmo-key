@@ -1,8 +1,64 @@
 import nodemailer, { type Transporter } from 'nodemailer';
-import { env, isSmtpConfigured } from '../config/env.js';
+import {
+  AccountApi,
+  Configuration,
+  SendApi,
+  type V1SendRequest,
+} from 'hostinger-mail-api-sdk';
+import {
+  env,
+  isHostingerMailApiConfigured,
+  isSmtpConfigured,
+} from '../config/env.js';
 import type { OrderRecord } from '../models/catalog.types.js';
 
 let transporter: Transporter | null = null;
+let cachedMailboxId: string | null = env.HOSTINGER_MAILBOX_ID || null;
+let cachedMailboxAddress: string | null = null;
+
+function getHostingerConfig(): Configuration | null {
+  if (!isHostingerMailApiConfigured) return null;
+  return new Configuration({
+    accessToken: env.HOSTINGER_MAIL_API_KEY,
+  });
+}
+
+async function resolveHostingerMailbox(): Promise<{
+  resourceId: string;
+  address: string;
+} | null> {
+  const cfg = getHostingerConfig();
+  if (!cfg) return null;
+
+  if (cachedMailboxId && cachedMailboxAddress) {
+    return {
+      resourceId: cachedMailboxId,
+      address: cachedMailboxAddress,
+    };
+  }
+
+  const accountApi = new AccountApi(cfg);
+  const { data } = await accountApi.getCurrentAccount();
+  const mailboxes = data?.data?.mailboxes || [];
+  const preferred =
+    mailboxes.find(
+      (m) =>
+        m.address?.toLowerCase() === env.ADMIN_NOTIFY_EMAIL.toLowerCase() ||
+        m.resourceId === env.HOSTINGER_MAILBOX_ID
+    ) || mailboxes[0];
+
+  if (!preferred?.resourceId) {
+    return null;
+  }
+
+  cachedMailboxId = preferred.resourceId;
+  cachedMailboxAddress = preferred.address || env.ADMIN_NOTIFY_EMAIL;
+
+  return {
+    resourceId: cachedMailboxId,
+    address: cachedMailboxAddress,
+  };
+}
 
 function getTransporter(): Transporter | null {
   if (!isSmtpConfigured) return null;
@@ -60,13 +116,47 @@ async function sendMailSafe(options: {
   html: string;
   text: string;
   replyTo?: string;
-}): Promise<{ sent: boolean; messageId?: string; error?: string }> {
+}): Promise<{ sent: boolean; messageId?: string; provider?: string; error?: string }> {
+  // 1. Preferred: Hostinger Mail API SDK
+  if (isHostingerMailApiConfigured) {
+    try {
+      const cfg = getHostingerConfig()!;
+      const mailbox = await resolveHostingerMailbox();
+      if (!mailbox) {
+        throw new Error('No managed Hostinger mailbox found for this API key.');
+      }
+      const sendApi = new SendApi(cfg);
+      const payload = {
+        to: [options.to],
+        displayName: env.HOSTINGER_MAIL_DISPLAY_NAME,
+        subject: options.subject,
+        text: options.text,
+        html: options.html,
+      } as V1SendRequest;
+      await sendApi.sendEmail(mailbox.resourceId, payload);
+      return {
+        sent: true,
+        provider: 'hostinger-mail-api-sdk',
+        messageId: `hostinger-${Date.now()}`,
+      };
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Hostinger Mail API send failed';
+      console.error(
+        `[email.service] Hostinger Mail API failed for ${options.to}:`,
+        message
+      );
+      return { sent: false, provider: 'hostinger-mail-api-sdk', error: message };
+    }
+  }
+
+  // 2. Fallback: SMTP via nodemailer
   const client = getTransporter();
   if (!client) {
     console.log(
-      `[email.service] SMTP not configured. Would send "${options.subject}" to ${options.to}`
+      `[email.service] Mail not configured. Would send "${options.subject}" to ${options.to}`
     );
-    return { sent: false, error: 'SMTP is not configured.' };
+    return { sent: false, error: 'Email transport is not configured.' };
   }
 
   try {
@@ -78,31 +168,73 @@ async function sendMailSafe(options: {
       html: options.html,
       text: options.text,
     });
-    return { sent: true, messageId: info.messageId };
+    return { sent: true, provider: 'smtp', messageId: info.messageId };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'SMTP send failed';
     console.error(`[email.service] Failed to send email to ${options.to}:`, message);
-    return { sent: false, error: message };
+    return { sent: false, provider: 'smtp', error: message };
   }
 }
 
 export async function verifySmtpConnection(): Promise<{
   configured: boolean;
   connected: boolean;
+  provider?: string;
   host: string;
   port: number;
   user: string;
+  mailboxResourceId?: string;
   error?: string;
 }> {
+  if (isHostingerMailApiConfigured) {
+    try {
+      const mailbox = await resolveHostingerMailbox();
+      if (!mailbox) {
+        return {
+          configured: true,
+          connected: false,
+          provider: 'hostinger-mail-api-sdk',
+          host: 'api.mail.hostinger.com',
+          port: 443,
+          user: env.ADMIN_NOTIFY_EMAIL,
+          error: 'API key valid but no mailbox found.',
+        };
+      }
+      return {
+        configured: true,
+        connected: true,
+        provider: 'hostinger-mail-api-sdk',
+        host: 'api.mail.hostinger.com',
+        port: 443,
+        user: mailbox.address,
+        mailboxResourceId: mailbox.resourceId,
+      };
+    } catch (err) {
+      return {
+        configured: true,
+        connected: false,
+        provider: 'hostinger-mail-api-sdk',
+        host: 'api.mail.hostinger.com',
+        port: 443,
+        user: env.ADMIN_NOTIFY_EMAIL,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Hostinger Mail API verification failed',
+      };
+    }
+  }
+
   const client = getTransporter();
   if (!client) {
     return {
       configured: false,
       connected: false,
+      provider: 'none',
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
       user: env.SMTP_USER,
-      error: 'SMTP credentials are not configured.',
+      error: 'Email credentials are not configured.',
     };
   }
   try {
@@ -110,6 +242,7 @@ export async function verifySmtpConnection(): Promise<{
     return {
       configured: true,
       connected: true,
+      provider: 'smtp',
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
       user: env.SMTP_USER,
@@ -118,6 +251,7 @@ export async function verifySmtpConnection(): Promise<{
     return {
       configured: true,
       connected: false,
+      provider: 'smtp',
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
       user: env.SMTP_USER,
@@ -128,16 +262,20 @@ export async function verifySmtpConnection(): Promise<{
 
 export async function sendTestEmail(toEmail?: string) {
   const target = (toEmail || env.ADMIN_NOTIFY_EMAIL).trim();
+  const modeLabel = isHostingerMailApiConfigured
+    ? 'Hostinger Mail API SDK (api.mail.hostinger.com)'
+    : `SMTP (${env.SMTP_HOST}:${env.SMTP_PORT})`;
+
   return sendMailSafe({
     to: target,
-    subject: 'Kosmo Key — Prueba de conexión SMTP',
+    subject: 'Kosmo Key — Prueba de envío de correo verificada',
     html: wrapKosmoTemplate(
-      'Conexión SMTP verificada',
+      'Conexión de correo verificada',
       `<p>¡Hola!</p>
-       <p>Este es un correo de verificación enviado desde el panel de administración de <strong>Kosmo Key</strong> usando <code>${escapeHtml(env.SMTP_USER)}</code> (${escapeHtml(env.SMTP_HOST)}:${env.SMTP_PORT}).</p>
-       <p>Las notificaciones de pedidos, reservas, newsletter y lista de espera están activas.</p>`
+       <p>Este es un correo de verificación enviado desde el panel de administración de <strong>Kosmo Key</strong> usando <strong>${escapeHtml(modeLabel)}</strong> desde <code>${escapeHtml(env.ADMIN_NOTIFY_EMAIL)}</code>.</p>
+       <p>Las notificaciones de pedidos Stripe, reservas, newsletter y lista de espera están activas.</p>`
     ),
-    text: `Kosmo Key: prueba de conexión SMTP correcta desde ${env.SMTP_USER}.`,
+    text: `Kosmo Key: prueba de envío de correo correcta vía ${modeLabel}.`,
   });
 }
 

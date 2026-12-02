@@ -16,7 +16,13 @@ export const env = {
   STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY || '',
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
 
-  // SMTP Email (Hostinger: smtp.hostinger.com, port 465 SSL)
+  // Hostinger Mail API SDK (preferred) + SMTP fallback
+  HOSTINGER_MAIL_API_KEY: process.env.HOSTINGER_MAIL_API_KEY || '',
+  HOSTINGER_MAILBOX_ID: process.env.HOSTINGER_MAILBOX_ID || '',
+  HOSTINGER_MAIL_DISPLAY_NAME:
+    process.env.HOSTINGER_MAIL_DISPLAY_NAME || 'Kosmo Key',
+
+  // SMTP Email (fallback)
   SMTP_HOST: process.env.SMTP_HOST || 'smtp.hostinger.com',
   SMTP_PORT: Number(process.env.SMTP_PORT) || 465,
   SMTP_SECURE:
@@ -64,6 +70,13 @@ export const isStripeConfigured = Boolean(
   env.STRIPE_SECRET_KEY && env.STRIPE_SECRET_KEY.startsWith('sk_')
 );
 
+export const isHostingerMailApiConfigured = Boolean(
+  env.HOSTINGER_MAIL_API_KEY
+);
+
 export const isSmtpConfigured = Boolean(
   env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS
 );
+
+export const isMailConfigured =
+  isHostingerMailApiConfigured || isSmtpConfigured;
