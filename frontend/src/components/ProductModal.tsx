@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { motion } from "framer-motion";
 import type { CmsProductItem } from "../types/cms";
 import { resolveCmsImage } from "../data/cmsDefaults";
 import LiquidButton from "./LiquidButton";
@@ -34,11 +35,17 @@ export default function ProductModal({
   }, [onClose]);
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md md:p-8"
       onClick={onClose}
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, y: 30, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         role="dialog"
         aria-modal="true"
         aria-label={product.title}
@@ -53,7 +60,6 @@ export default function ProductModal({
         >
           <X size={20} />
         </button>
-
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.08fr_1fr] lg:gap-12">
           <div className="flex flex-col gap-6">
             {imgSrc ? (
@@ -72,7 +78,6 @@ export default function ProductModal({
               {product.shippingNote}
             </p>
           </div>
-
           <div className="flex flex-col justify-between gap-7">
             <div className="flex flex-col gap-3">
               <h2 className="text-[22px] font-bold uppercase md:text-[26px]">
@@ -85,7 +90,6 @@ export default function ProductModal({
               <h3 className="mt-3 text-[15px] font-bold uppercase md:text-[16px]">
                 {includesHeading}
               </h3>
-
               <ul className="mt-1 flex list-disc flex-col gap-2 pl-5 text-[14px] leading-[1.62] text-white/95 md:text-[16px]">
                 {product.includes.map((item, idx) => (
                   <li key={idx}>
@@ -101,7 +105,6 @@ export default function ProductModal({
                 ))}
               </ul>
             </div>
-
             <div className="flex justify-center pt-2">
               <LiquidButton
                 size="product"
@@ -115,7 +118,7 @@ export default function ProductModal({
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

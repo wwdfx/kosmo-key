@@ -21,7 +21,9 @@
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: var(--font-sans-expanded);
-    font-variation-settings: "YTLC" 500, "wdth" 125;
+    font-variation-settings:
+      "YTLC" 500,
+      "wdth" 125;
     font-stretch: 125%;
     letter-spacing: 0.05em;
     -webkit-font-smoothing: antialiased;
@@ -33,7 +35,9 @@
   select,
   textarea {
     font-family: var(--font-sans-expanded);
-    font-variation-settings: "YTLC" 500, "wdth" 125;
+    font-variation-settings:
+      "YTLC" 500,
+      "wdth" 125;
     font-stretch: 125%;
     letter-spacing: 0.05em;
   }
@@ -67,12 +71,17 @@
   overflow: hidden;
   cursor: pointer;
   font-family: var(--font-sans-expanded);
-  font-variation-settings: "YTLC" 500, "wdth" 125;
+  font-variation-settings:
+    "YTLC" 500,
+    "wdth" 125;
   font-stretch: 125%;
   letter-spacing: 0.05em;
   white-space: nowrap;
   border: none;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
 }
 
 .kosmo-pill-btn::before {
@@ -133,7 +142,9 @@
 }
 
 .kosmo-pill-green:hover {
-  box-shadow: 0 0 22px rgba(176, 255, 50, 0.18), 0 6px 20px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 22px rgba(176, 255, 50, 0.18),
+    0 6px 20px rgba(0, 0, 0, 0.6);
   transform: translateY(-1px);
 }
 

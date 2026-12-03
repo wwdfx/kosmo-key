@@ -3,7 +3,9 @@ import heroBg from "../assets/images/backgrounds/hero-bg.jpg";
 
 interface LiquidButtonProps {
   children: ReactNode;
-  onClick?: (e: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
+  onClick?: (
+    e: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>,
+  ) => void;
   href?: string;
   target?: string;
   rel?: string;

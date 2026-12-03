@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import "./App.css";
+import { MotionConfig } from "motion/react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { CmsProvider } from "./context/CmsContext";
 import { CartProvider } from "./context/CartContext";
@@ -24,46 +25,48 @@ export default function App() {
   const isAdminRoute = pathname.startsWith("/admin");
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
   return (
-    <CmsProvider>
-      <CartProvider>
-        {!isAdminRoute && <Header />}
-        {!isAdminRoute && <CartDrawer />}
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/servicios" element={<ServiciosPage />} />
-          <Route path="/terapias" element={<TerapiasPage />} />
-          <Route path="/programas" element={<ProgramasPage />} />
-          <Route path="/productos" element={<ProductosPage />} />
-          <Route path="/experiencias" element={<ExperienciasPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route
-            path="/checkout/success"
-            element={<CheckoutResultPage outcome="success" />}
-          />
-          <Route
-            path="/checkout/cancel"
-            element={<CheckoutResultPage outcome="cancel" />}
-          />
-          <Route path="/aviso-legal" element={<AvisoLegalPage />} />
-          <Route
-            path="/politica-de-privacidad"
-            element={<PoliticaDePrivacidadPage />}
-          />
-          <Route
-            path="/terminos-y-condiciones"
-            element={<TerminosYCondicionesPage />}
-          />
-          <Route
-            path="/politica-de-cookies"
-            element={<PoliticaDeCookiesPage />}
-          />
-        </Routes>
-        {!isAdminRoute && <Footer />}
-      </CartProvider>
-    </CmsProvider>
+    <MotionConfig>
+      <CmsProvider>
+        <CartProvider>
+          {!isAdminRoute && <Header />}
+          {!isAdminRoute && <CartDrawer />}
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/servicios" element={<ServiciosPage />} />
+            <Route path="/terapias" element={<TerapiasPage />} />
+            <Route path="/programas" element={<ProgramasPage />} />
+            <Route path="/productos" element={<ProductosPage />} />
+            <Route path="/experiencias" element={<ExperienciasPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route
+              path="/checkout/success"
+              element={<CheckoutResultPage outcome="success" />}
+            />
+            <Route
+              path="/checkout/cancel"
+              element={<CheckoutResultPage outcome="cancel" />}
+            />
+            <Route path="/aviso-legal" element={<AvisoLegalPage />} />
+            <Route
+              path="/politica-de-privacidad"
+              element={<PoliticaDePrivacidadPage />}
+            />
+            <Route
+              path="/terminos-y-condiciones"
+              element={<TerminosYCondicionesPage />}
+            />
+            <Route
+              path="/politica-de-cookies"
+              element={<PoliticaDeCookiesPage />}
+            />
+          </Routes>
+          {!isAdminRoute && <Footer />}
+        </CartProvider>
+      </CmsProvider>
+    </MotionConfig>
   );
 }
