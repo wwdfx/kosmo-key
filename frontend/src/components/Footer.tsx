@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useCms } from "../context/CmsContext";
 
 function Footer() {
@@ -42,26 +42,40 @@ function Footer() {
         </div>
         <div className="col-span-2 flex flex-col gap-10 md:col-span-1 md:gap-14">
           <div className="flex flex-col gap-7 md:gap-11">
-            <Link to="/aviso-legal" className="footer-link uppercase">
+            <NavLink
+              to="/aviso-legal"
+              className={({ isActive }) =>
+                `footer-link uppercase ${isActive ? "text-(--accent-green)" : ""}`
+              }
+            >
               {footer.legalNoticeLabel}
-            </Link>
-            <Link
+            </NavLink>
+            <NavLink
               to="/politica-de-privacidad"
-              className="footer-link uppercase"
+              className={({ isActive }) =>
+                `footer-link uppercase ${isActive ? "text-(--accent-green)" : ""}`
+              }
             >
               {footer.privacyLabel}
-            </Link>
-            <Link
+            </NavLink>
+            <NavLink
               to="/terminos-y-condiciones"
-              className="footer-link uppercase"
+              className={({ isActive }) =>
+                `footer-link uppercase ${isActive ? "text-(--accent-green)" : ""}`
+              }
             >
               {footer.termsLabel}
-            </Link>
+            </NavLink>
           </div>
           <div className="flex flex-wrap gap-6">
-            <Link to="/politica-de-cookies" className="footer-link font-redhat">
+            <NavLink
+              to="/politica-de-cookies"
+              className={({ isActive }) =>
+                `footer-link font-redhat ${isActive ? "text-(--accent-green)" : ""}`
+              }
+            >
               {footer.cookiesLabel}
-            </Link>
+            </NavLink>
             <a
               href={footer.creditsUrl}
               className="footer-link font-redhat"
