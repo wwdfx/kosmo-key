@@ -7,6 +7,7 @@ import { CartProvider } from "./context/CartContext";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import CartDrawer from "./components/CartDrawer";
+import CookieBanner from "./components/CookieBanner";
 import HomePage from "./pages/HomePage";
 import ServiciosPage from "./pages/ServiciosPage";
 import TerapiasPage from "./pages/TerapiasPage";
@@ -15,6 +16,7 @@ import ProductosPage from "./pages/ProductosPage";
 import ExperienciasPage from "./pages/ExperienciasPage";
 import CheckoutResultPage from "./pages/CheckoutResultPage";
 import AdminPage from "./pages/AdminPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import AvisoLegalPage from "./pages/AvisoLegalPage";
 import PoliticaDePrivacidadPage from "./pages/PoliticaDePrivacidadPage";
 import TerminosYCondicionesPage from "./pages/TerminosYCondicionesPage";
@@ -29,7 +31,7 @@ export default function App() {
   }, [pathname]);
 
   return (
-    <MotionConfig>
+    <MotionConfig reducedMotion="user">
       <CmsProvider>
         <CartProvider>
           {!isAdminRoute && <Header />}
@@ -63,8 +65,10 @@ export default function App() {
               path="/politica-de-cookies"
               element={<PoliticaDeCookiesPage />}
             />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           {!isAdminRoute && <Footer />}
+          {!isAdminRoute && <CookieBanner />}
         </CartProvider>
       </CmsProvider>
     </MotionConfig>

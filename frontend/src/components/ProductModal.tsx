@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import type { CmsProductItem } from "../types/cms";
 import { resolveCmsImage } from "../data/cmsDefaults";
 import LiquidButton from "./LiquidButton";
