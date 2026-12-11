@@ -9,11 +9,14 @@ import {
 import healthRouter from './routes/health.routes.js';
 import apiRouter from './routes/courses.routes.js';
 import adminRouter from './routes/admin.routes.js';
+import lmsRouter from './routes/lms.routes.js';
 import { stripeWebhookHandler } from './controllers/checkout.controller.js';
 import { getCmsContent, UPLOADS_DIR } from './services/cms.service.js';
+import { listAllCourses } from './services/lms.service.js';
 
-// Ensure storage directories & CMS cache are initialized on startup
+// Ensure storage directories, CMS cache & seed courses are initialized on startup
 getCmsContent();
+listAllCourses();
 
 const app = express();
 
@@ -43,6 +46,7 @@ app.use(
 
 app.use('/api/health', healthRouter);
 app.use('/api', adminRouter);
+app.use('/api', lmsRouter);
 app.use('/api', apiRouter);
 
 app.listen(env.PORT, '0.0.0.0', () => {

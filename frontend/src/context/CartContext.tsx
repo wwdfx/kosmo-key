@@ -7,7 +7,12 @@ import {
   type ReactNode,
 } from "react";
 
-export type CartItemType = "producto" | "programa" | "terapia" | "servicio";
+export type CartItemType =
+  | "producto"
+  | "programa"
+  | "terapia"
+  | "servicio"
+  | "course";
 
 export interface CartItem {
   itemType: CartItemType;

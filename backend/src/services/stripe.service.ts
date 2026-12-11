@@ -18,7 +18,11 @@ import {
   loadPersistedOrders,
   persistOrders,
 } from './cms.service.js';
-import { sendOrderConfirmationEmails } from './email.service.js';
+import {
+  sendCourseEnrollmentEmail,
+  sendOrderConfirmationEmails,
+} from './email.service.js';
+import { enrollStudentInCourse, getCourseBySlug } from './lms.service.js';
 
 const stripeClient = isStripeConfigured
   ? new Stripe(env.STRIPE_SECRET_KEY)
@@ -44,6 +48,29 @@ function notifyPaidOrderOnce(order: OrderRecord): void {
   if (emailedOrderIds.has(order.orderId)) return;
   emailedOrderIds.add(order.orderId);
   void sendOrderConfirmationEmails(order);
+
+  // Auto-enroll customer in any purchased self-paced courses
+  if (order.customerEmail) {
+    for (const item of order.items) {
+      if (item.itemType === 'course') {
+        const course = getCourseBySlug(item.itemId);
+        if (course) {
+          enrollStudentInCourse({
+            email: order.customerEmail,
+            courseSlug: course.slug,
+            source: 'stripe',
+            orderId: order.orderId,
+          });
+          void sendCourseEnrollmentEmail({
+            toEmail: order.customerEmail,
+            courseTitle: course.title,
+            courseSlug: course.slug,
+            instructorName: course.instructorName,
+          });
+        }
+      }
+    }
+  }
 }
 
 interface ResolvedLineItem {
@@ -208,6 +235,22 @@ export function resolveCatalogItem(
       quantity,
       requiresShipping: false,
       calendlyUrl: srv.calendlyUrl,
+    };
+  }
+
+  if (input.itemType === 'course') {
+    const course = getCourseBySlug(key);
+    if (!course) return null;
+    return {
+      itemType: 'course',
+      itemId: course.slug,
+      slug: course.slug,
+      title: `Curso: ${course.title}`,
+      description: course.subtitle,
+      unitPriceEur: course.priceEur,
+      unitPriceCents: Math.round(course.priceEur * 100),
+      quantity,
+      requiresShipping: false,
     };
   }
 

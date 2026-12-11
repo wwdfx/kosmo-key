@@ -729,3 +729,29 @@ export async function sendOrderConfirmationEmails(
 
   await Promise.all(tasks);
 }
+
+export async function sendCourseEnrollmentEmail(params: {
+  toEmail: string;
+  courseTitle: string;
+  courseSlug: string;
+  instructorName: string;
+}): Promise<void> {
+  const courseUrl = `https://kosmokey.es/cursos/${encodeURIComponent(params.courseSlug)}/aprender`;
+  await sendMailSafe({
+    to: params.toEmail,
+    subject: `Tu acceso al curso: ${params.courseTitle} — Kosmo Key`,
+    html: wrapKosmoTemplate({
+      eyebrow: 'Acceso al Curso Activado',
+      headline: params.courseTitle,
+      preheader: `Ya tienes acceso completo al curso "${params.courseTitle}" en Kosmo Key.`,
+      bodyHtml: `<p style="margin:0 0 16px 0;">¡Bienvenido/a!</p>
+        <p style="margin:0 0 16px 0;">Tu acceso al curso <strong style="color:#ffffff;">${escapeHtml(params.courseTitle)}</strong> (${escapeHtml(params.instructorName)}) ya está activo para <strong style="color:#b0ff32;">${escapeHtml(params.toEmail)}</strong>.</p>
+        ${kosmoQuoteCard(
+          'Cómo entrar por primera vez',
+          'Haz clic en el botón de abajo y crea tu contraseña (o inicia sesión si ya tienes cuenta) usando exactamente este mismo correo electrónico.'
+        )}
+        ${kosmoPillButton('Empezar el curso', courseUrl)}`,
+    }),
+    text: `Tu acceso al curso "${params.courseTitle}" en Kosmo Key ya está activo. Entra aquí usando ${params.toEmail}: ${courseUrl}`,
+  });
+}

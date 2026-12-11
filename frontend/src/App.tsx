@@ -15,6 +15,8 @@ import ProgramasPage from "./pages/ProgramasPage";
 import ProductosPage from "./pages/ProductosPage";
 import ExperienciasPage from "./pages/ExperienciasPage";
 import CheckoutResultPage from "./pages/CheckoutResultPage";
+import CourseLandingPage from "./pages/CourseLandingPage";
+import CoursePlayerPage from "./pages/CoursePlayerPage";
 import AdminPage from "./pages/AdminPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import AvisoLegalPage from "./pages/AvisoLegalPage";
@@ -25,6 +27,9 @@ import PoliticaDeCookiesPage from "./pages/PoliticaDeCookiesPage";
 export default function App() {
   const { pathname } = useLocation();
   const isAdminRoute = pathname.startsWith("/admin");
+  const isCoursePlayer =
+    pathname.includes("/aprender") || pathname.includes("/leccion/");
+  const hideChrome = isAdminRoute || isCoursePlayer;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -34,7 +39,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <CmsProvider>
         <CartProvider>
-          {!isAdminRoute && <Header />}
+          {!hideChrome && <Header />}
           {!isAdminRoute && <CartDrawer />}
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -43,6 +48,16 @@ export default function App() {
             <Route path="/programas" element={<ProgramasPage />} />
             <Route path="/productos" element={<ProductosPage />} />
             <Route path="/experiencias" element={<ExperienciasPage />} />
+            <Route path="/cursos" element={<CourseLandingPage />} />
+            <Route path="/cursos/:slug" element={<CourseLandingPage />} />
+            <Route
+              path="/cursos/:slug/aprender"
+              element={<CoursePlayerPage />}
+            />
+            <Route
+              path="/cursos/:slug/leccion/:lessonId"
+              element={<CoursePlayerPage />}
+            />
             <Route path="/admin" element={<AdminPage />} />
             <Route
               path="/checkout/success"
@@ -67,8 +82,8 @@ export default function App() {
             />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
-          {!isAdminRoute && <Footer />}
-          {!isAdminRoute && <CookieBanner />}
+          {!hideChrome && <Footer />}
+          {!hideChrome && <CookieBanner />}
         </CartProvider>
       </CmsProvider>
     </MotionConfig>

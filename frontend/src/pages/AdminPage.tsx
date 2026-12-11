@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowDown,
   ArrowUp,
+  BookOpen,
   CheckCircle2,
   CreditCard,
   ExternalLink,
@@ -28,10 +29,12 @@ import {
 } from "lucide-react";
 import { useCms } from "../context/CmsContext";
 import ImageField from "../components/admin/ImageField";
+import CoursesAdminTab from "../components/admin/CoursesAdminTab";
 import type { CmsContent, CmsLegalPage } from "../types/cms";
 
 type SectionTab =
   | "payments"
+  | "courses"
   | "home"
   | "team"
   | "servicios"
@@ -438,6 +441,7 @@ export default function AdminPage() {
     icon: React.ReactNode;
   }> = [
     { id: "payments", label: "Ingresos y Pagos", icon: <TrendingUp size={16} /> },
+    { id: "courses", label: "Cursos (LMS)", icon: <BookOpen size={16} /> },
     { id: "home", label: "Inicio", icon: <Home size={16} /> },
     { id: "team", label: "Equipo", icon: <Users size={16} /> },
     { id: "servicios", label: "Servicios", icon: <Briefcase size={16} /> },
@@ -602,7 +606,9 @@ export default function AdminPage() {
             Ver sitio <ExternalLink size={13} />
           </a>
 
-          {activeTab !== "inbox" && activeTab !== "payments" && (
+          {activeTab !== "inbox" &&
+            activeTab !== "payments" &&
+            activeTab !== "courses" && (
             <button
               type="button"
               disabled={saving}
@@ -971,6 +977,11 @@ export default function AdminPage() {
               </>
             );
           })()}
+
+          {/* 0B. CURSOS (LMS EDITOR) */}
+          {activeTab === "courses" && (
+            <CoursesAdminTab token={token} onNotify={showToast} />
+          )}
 
           {/* 1. HOME */}
           {activeTab === "home" && (

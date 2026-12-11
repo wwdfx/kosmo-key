@@ -11,6 +11,8 @@ interface OrderSummary {
   customerEmail?: string;
   calendlyNextStepUrl?: string;
   items: Array<{
+    itemType?: string;
+    itemId?: string;
     title: string;
     quantity: number;
     unitPriceEur: number;
@@ -107,6 +109,22 @@ export default function CheckoutResultPage({
       )}
 
       <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+        {order?.items.find((i) => i.itemType === "course" && i.itemId) && (
+          <LiquidButton
+            variant="green"
+            size="service"
+            onClick={() => {
+              const courseItem = order.items.find(
+                (i) => i.itemType === "course" && i.itemId
+              );
+              if (courseItem?.itemId) {
+                navigate(`/cursos/${courseItem.itemId}/aprender`);
+              }
+            }}
+          >
+            Ir a mi curso →
+          </LiquidButton>
+        )}
         {order?.calendlyNextStepUrl && (
           <a
             href={order.calendlyNextStepUrl}

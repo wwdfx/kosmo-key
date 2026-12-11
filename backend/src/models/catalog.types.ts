@@ -144,7 +144,12 @@ export interface ExperienceItem {
 /**
  * E-Commerce Cart & Stripe Checkout Types
  */
-export type PurchasableItemType = 'programa' | 'producto' | 'terapia' | 'servicio';
+export type PurchasableItemType =
+  | 'programa'
+  | 'producto'
+  | 'terapia'
+  | 'servicio'
+  | 'course';
 
 export interface CheckoutLineItemInput {
   itemType: PurchasableItemType;
