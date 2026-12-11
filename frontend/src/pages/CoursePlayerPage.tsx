@@ -77,6 +77,15 @@ interface QuizResultItem {
   isCorrect: boolean;
 }
 
+function shuffleItems<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 function renderVideoEmbed(videoUrl: string | null, minutes: number) {
   if (!videoUrl) {
     return (
@@ -204,7 +213,7 @@ export default function CoursePlayerPage() {
               l.unlocked && !l.completed
           ) || all[0];
         if (firstIncomplete) {
-          setActiveLessonId(firstIncomplete.id);
+          setActiveLessonId((prev) => prev || firstIncomplete.id);
         }
       }
     },
@@ -254,12 +263,20 @@ export default function CoursePlayerPage() {
           setLessonError(data?.error || "No se puede abrir esta lección.");
           return;
         }
-        setLessonData(data);
+        const normalizedLessonData: ActiveLessonPayload = data.lesson?.quiz
+          ? {
+              ...data,
+              lesson: {
+                ...data.lesson,
+                quiz: data.lesson.quiz.map((q: LmsQuizQuestion) => ({
+                  ...q,
+                  options: shuffleItems(q.options),
+                })),
+              },
+            }
+          : data;
+        setLessonData(normalizedLessonData);
         setProgress(data.progress || null);
-        const priorAttempt = data.progress?.quizAttempts?.[targetLessonId];
-        if (priorAttempt?.answers) {
-          setQuizAnswers(priorAttempt.answers);
-        }
       } catch {
         setLessonError("Error de conexión al cargar la lección.");
       } finally {
@@ -356,9 +373,39 @@ export default function CoursePlayerPage() {
     setProgress(data.progress);
     if (data.justCompleted) {
       setUnlockNotice("¡Lección completada! Ya tienes desbloqueada la siguiente.");
+      setLessonData((prev) =>
+        prev?.navigation?.next
+          ? {
+              ...prev,
+              progress: data.progress,
+              navigation: {
+                ...prev.navigation,
+                next: { ...prev.navigation.next, unlocked: true },
+              },
+            }
+          : prev
+      );
       await fetchSyllabus(token);
-      await fetchLesson(activeLessonId, token);
     }
+  }
+
+  function handleRetryQuiz() {
+    setQuizResults(null);
+    setQuizAnswers({});
+    setLessonData((prev) =>
+      prev?.lesson?.quiz
+        ? {
+            ...prev,
+            lesson: {
+              ...prev.lesson,
+              quiz: prev.lesson.quiz.map((q) => ({
+                ...q,
+                options: shuffleItems(q.options),
+              })),
+            },
+          }
+        : prev
+    );
   }
 
   async function handleSubmitQuiz(e: React.FormEvent<HTMLFormElement>) {
@@ -380,6 +427,26 @@ export default function CoursePlayerPage() {
       if (res.ok) {
         const data = await res.json();
         setQuizResults(data);
+        if (data.progress) {
+          setProgress(data.progress);
+        }
+        if (data.justCompleted) {
+          setUnlockNotice(
+            "¡Lección completada! Ya tienes desbloqueada la siguiente."
+          );
+          setLessonData((prev) =>
+            prev?.navigation?.next
+              ? {
+                  ...prev,
+                  progress: data.progress || prev.progress,
+                  navigation: {
+                    ...prev.navigation,
+                    next: { ...prev.navigation.next, unlocked: true },
+                  },
+                }
+              : prev
+          );
+        }
         await fetchSyllabus(token);
       }
     } finally {
@@ -790,8 +857,9 @@ export default function CoursePlayerPage() {
                         : "Before the next lesson"}
                     </h2>
                     <p className="font-redhat mt-1 text-[13px] text-white/65">
-                      Marca todas las casillas para completar esta lección y
-                      desbloquear la siguiente.
+                      {lessonData.lesson.quiz.length > 0
+                        ? "Marca todas las casillas y comprueba tus respuestas del quiz debajo para desbloquear la siguiente lección."
+                        : "Marca todas las casillas para completar esta lección y desbloquear la siguiente."}
                     </p>
                   </div>
                   {progress?.completedLessonIds.includes(
@@ -912,7 +980,10 @@ export default function CoursePlayerPage() {
                             {q.number}. {q.prompt}
                           </p>
                           <div className="mt-3 flex flex-col gap-2">
-                            {q.options.map((opt) => {
+                            {q.options.map((opt, optIdx) => {
+                              const displayLetter = String.fromCharCode(
+                                65 + optIdx
+                              );
                               const selected = quizAnswers[q.id] === opt.id;
                               let borderCls = "border-white/10 bg-black/40";
                               if (graded) {
@@ -946,7 +1017,7 @@ export default function CoursePlayerPage() {
                                   />
                                   <span className="font-redhat text-white/90">
                                     <strong className="uppercase text-(--accent-green)">
-                                      {opt.id})
+                                      {displayLetter})
                                     </strong>{" "}
                                     {opt.text}
                                   </span>
@@ -968,6 +1039,15 @@ export default function CoursePlayerPage() {
                         {quizSubmitting ? "Corrigiendo..." : "Enviar respuestas"}
                       </LiquidButton>
                       {quizResults && (
+                        <LiquidButton
+                          type="button"
+                          size="md"
+                          onClick={handleRetryQuiz}
+                        >
+                          Reintentar
+                        </LiquidButton>
+                      )}
+                      {quizResults && (
                         <span
                           className={`text-[13px] font-bold ${
                             quizResults.attempt.passed
@@ -976,7 +1056,11 @@ export default function CoursePlayerPage() {
                           }`}
                         >
                           {quizResults.attempt.passed
-                            ? `¡Aprobado! (${quizResults.attempt.score}/${quizResults.attempt.total})`
+                            ? progress?.completedLessonIds.includes(
+                                lessonData.lesson.id
+                              )
+                              ? `¡Aprobado! (${quizResults.attempt.score}/${quizResults.attempt.total}) — Siguiente lección desbloqueada.`
+                              : `¡Aprobado! (${quizResults.attempt.score}/${quizResults.attempt.total}) — Marca el checklist arriba para desbloquear la siguiente lección.`
                             : `Resultado: ${quizResults.attempt.score}/${quizResults.attempt.total}. Puedes intentarlo de nuevo.`}
                         </span>
                       )}
@@ -1012,7 +1096,10 @@ export default function CoursePlayerPage() {
                       </>
                     ) : (
                       <>
-                        <Lock size={14} /> Completa el checklist
+                        <Lock size={14} />{" "}
+                        {lessonData.lesson.quiz.length > 0
+                          ? "Completa el checklist y aprueba el quiz"
+                          : "Completa el checklist"}
                       </>
                     )}
                   </LiquidButton>

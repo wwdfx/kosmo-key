@@ -33,6 +33,15 @@ import type { LmsCourse } from '../models/lms.types.js';
 // PUBLIC COURSE CATALOG & SYLLABUS (Never exposes paid lesson text/video/answers)
 // ============================================================================
 
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function listPublicCoursesHandler(_req: Request, res: Response): void {
   const courses = listAllCourses()
     .filter((c) => c.published)
@@ -259,7 +268,7 @@ export function getStudentLessonHandler(req: Request, res: Response): void {
   if (!isLessonUnlocked(course, progress, lesson.id, authReq.isAdminPreview)) {
     const prev = ordered[idx - 1]?.lesson;
     res.status(403).json({
-      error: `Completa el checklist de la lección ${prev?.id || ''} para desbloquear esta lección.`,
+      error: `Completa el checklist y aprueba el quiz de la lección ${prev?.id || ''} para desbloquear esta lección.`,
       code: 'LESSON_LOCKED',
       requiredLessonId: prev?.id,
     });
@@ -322,7 +331,7 @@ export function getStudentLessonHandler(req: Request, res: Response): void {
         id: q.id,
         number: q.number,
         prompt: q.prompt,
-        options: q.options,
+        options: shuffleArray(q.options),
       })),
     },
     navigation: {

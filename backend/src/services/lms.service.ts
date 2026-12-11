@@ -513,6 +513,23 @@ export function isLessonUnlocked(
   return progress.completedLessonIds.includes(prevLesson.id);
 }
 
+function isLessonRequirementsMet(
+  lesson: LmsLesson,
+  prog: StudentCourseProgress
+): boolean {
+  const allItemIds = lesson.checklistGroups.flatMap((g) =>
+    g.items.map((i) => i.id)
+  );
+  const allTicked =
+    allItemIds.length === 0 ||
+    allItemIds.every((id) => prog.checkedItemIds.includes(id));
+
+  const quizPassed =
+    lesson.quiz.length === 0 || Boolean(prog.quizAttempts[lesson.id]?.passed);
+
+  return allTicked && quizPassed;
+}
+
 export function toggleChecklistItem(params: {
   email: string;
   course: LmsCourse;
@@ -530,21 +547,17 @@ export function toggleChecklistItem(params: {
     prog.checkedItemIds.push(params.itemId);
   }
 
-  // Check if all checklist items for this lesson are ticked
+  // Only mark lesson completed once BOTH checklist items AND quiz (if any) are passed.
   const target = getOrderedLessons(params.course).find(
     (x) => x.lesson.id === params.lessonId
   );
   let justCompleted = false;
   if (target) {
-    const allItemIds = target.lesson.checklistGroups.flatMap((g) =>
-      g.items.map((i) => i.id)
-    );
-    const allTicked =
-      allItemIds.length === 0 ||
-      allItemIds.every((id) => prog.checkedItemIds.includes(id));
-
     // Per README: once a lesson is completed, keep it completed even if new items are added later.
-    if (allTicked && !prog.completedLessonIds.includes(params.lessonId)) {
+    if (
+      isLessonRequirementsMet(target.lesson, prog) &&
+      !prog.completedLessonIds.includes(params.lessonId)
+    ) {
       prog.completedLessonIds.push(params.lessonId);
       justCompleted = true;
     }
@@ -584,6 +597,8 @@ export function gradeAndSaveLessonQuiz(params: {
     correctAnswer: string;
     isCorrect: boolean;
   }>;
+  progress: StudentCourseProgress;
+  justCompleted: boolean;
 } {
   const store = loadStudentsStore();
   const key = progressKey(params.email, params.course.slug);
@@ -617,11 +632,22 @@ export function gradeAndSaveLessonQuiz(params: {
   };
 
   prog.quizAttempts[params.lesson.id] = attempt;
+
+  // Unlock next lesson once quiz answers are checked/passed AND checklist items (if any) are ticked.
+  let justCompleted = false;
+  if (
+    isLessonRequirementsMet(params.lesson, prog) &&
+    !prog.completedLessonIds.includes(params.lesson.id)
+  ) {
+    prog.completedLessonIds.push(params.lesson.id);
+    justCompleted = true;
+  }
+
   prog.updatedAt = new Date().toISOString();
   store.progress[key] = prog;
   saveStudentsStore(store);
 
-  return { attempt, results };
+  return { attempt, results, progress: prog, justCompleted };
 }
 
 /**
