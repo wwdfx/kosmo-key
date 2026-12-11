@@ -14,8 +14,16 @@ import {
   X,
 } from "lucide-react";
 import LiquidButton from "../components/LiquidButton";
+import LanguageToggle from "../components/LanguageToggle";
 import MarkdownContent from "../components/lms/MarkdownContent";
 import { useCart } from "../context/CartContext";
+import {
+  COURSE_TEXT,
+  getInitialCourseLang,
+  normalizeLang,
+  saveCourseLang,
+  type UiLang,
+} from "../i18n/uiLang";
 import type {
   LmsChecklistGroup,
   LmsDownloadItem,
@@ -86,18 +94,21 @@ function shuffleItems<T>(items: T[]): T[] {
   return copy;
 }
 
-function renderVideoEmbed(videoUrl: string | null, minutes: number) {
+function renderVideoEmbed(
+  videoUrl: string | null,
+  minutes: number,
+  placeholderTitle: string,
+  placeholderBody: string
+) {
   if (!videoUrl) {
     return (
       <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-white/15 bg-gradient-to-br from-[#0e1a08] via-[#070707] to-[#0a0a0a] p-6 text-center">
         <PlayCircle size={48} className="text-(--accent-green)/75" />
         <p className="text-[14px] font-bold uppercase text-white">
-          Vídeo de la lección ({minutes} min)
+          {placeholderTitle}
         </p>
         <p className="font-redhat max-w-[440px] text-[13px] text-white/60">
-          El vídeo se publicará aquí en cuanto esté subido desde el editor de
-          cursos. Ya tienes todo el contenido escrito, comandos, checklist y
-          quiz disponibles debajo.
+          {placeholderBody}
         </p>
       </div>
     );
@@ -111,7 +122,7 @@ function renderVideoEmbed(videoUrl: string | null, minutes: number) {
       <div className="aspect-video w-full overflow-hidden rounded-2xl border border-white/15 bg-black">
         <iframe
           src={`https://www.youtube.com/embed/${ytMatch[1]}`}
-          title="Video de la lección"
+          title={`Lesson video (${minutes} min)`}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
           className="h-full w-full"
@@ -126,7 +137,7 @@ function renderVideoEmbed(videoUrl: string | null, minutes: number) {
       <div className="aspect-video w-full overflow-hidden rounded-2xl border border-white/15 bg-black">
         <iframe
           src={`https://player.vimeo.com/video/${vimeoMatch[1]}`}
-          title="Video de la lección"
+          title={`Lesson video (${minutes} min)`}
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
           className="h-full w-full"
@@ -148,6 +159,14 @@ export default function CoursePlayerPage() {
   const { addItem } = useCart();
 
   const courseSlug = slug || "build-secure-launch";
+  const [lang, setLang] = useState<UiLang>(() => getInitialCourseLang("en"));
+  const t = COURSE_TEXT[lang];
+
+  function handleLangChange(next: UiLang) {
+    setLang(next);
+    saveCourseLang(next);
+  }
+
   const [token, setToken] = useState<string>(
     () =>
       window.localStorage.getItem(STUDENT_TOKEN_KEY) ||
@@ -202,6 +221,10 @@ export default function CoursePlayerPage() {
       setEnrolled(Boolean(data.enrolled));
       setIsAdminPreview(Boolean(data.isAdminPreview));
       setProgress(data.progress || null);
+      if (!window.localStorage.getItem("kosmokey_course_lang")) {
+        const courseLang = normalizeLang(data.course?.language);
+        if (courseLang) setLang(courseLang);
+      }
 
       if (!lessonId && data.course?.modules?.length) {
         const all = data.course.modules.flatMap(
@@ -260,7 +283,7 @@ export default function CoursePlayerPage() {
         const data = await res.json();
         if (!res.ok) {
           setLessonData(null);
-          setLessonError(data?.error || "No se puede abrir esta lección.");
+          setLessonError(data?.error || t.cannotOpenLesson);
           return;
         }
         const normalizedLessonData: ActiveLessonPayload = data.lesson?.quiz
@@ -278,12 +301,12 @@ export default function CoursePlayerPage() {
         setLessonData(normalizedLessonData);
         setProgress(data.progress || null);
       } catch {
-        setLessonError("Error de conexión al cargar la lección.");
+        setLessonError(t.connectionError);
       } finally {
         setLoadingLesson(false);
       }
     },
-    [courseSlug]
+    [courseSlug, t.cannotOpenLesson, t.connectionError]
   );
 
   useEffect(() => {
@@ -372,7 +395,7 @@ export default function CoursePlayerPage() {
     const data = await res.json();
     setProgress(data.progress);
     if (data.justCompleted) {
-      setUnlockNotice("¡Lección completada! Ya tienes desbloqueada la siguiente.");
+      setUnlockNotice(t.lessonUnlockedNotice);
       setLessonData((prev) =>
         prev?.navigation?.next
           ? {
@@ -431,9 +454,7 @@ export default function CoursePlayerPage() {
           setProgress(data.progress);
         }
         if (data.justCompleted) {
-          setUnlockNotice(
-            "¡Lección completada! Ya tienes desbloqueada la siguiente."
-          );
+          setUnlockNotice(t.lessonUnlockedNotice);
           setLessonData((prev) =>
             prev?.navigation?.next
               ? {
@@ -466,16 +487,17 @@ export default function CoursePlayerPage() {
     return (
       <main className="flex min-h-[75vh] items-center justify-center px-4 py-14">
         <div className="w-full max-w-[460px] rounded-3xl border border-white/15 bg-[#0a0a0a] p-8 shadow-2xl">
+          <div className="mb-4 flex justify-end">
+            <LanguageToggle lang={lang} onChange={handleLangChange} />
+          </div>
           <p className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-(--accent-green)">
-            Campus Kosmo Key
+            {t.campusBadge}
           </p>
           <h1 className="mt-2 text-center text-[22px] font-bold uppercase">
-            {syllabus?.title || "Acceso al curso"}
+            {syllabus?.title || t.courseAccess}
           </h1>
           <p className="font-redhat mt-2 text-center text-[13px] text-white/65">
-            {authMode === "login"
-              ? "Inicia sesión con el email con el que compraste el curso."
-              : "Crea tu contraseña usando el mismo email de tu compra para entrar."}
+            {authMode === "login" ? t.loginHint : t.registerHint}
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-2 rounded-full border border-white/15 bg-black p-1">
@@ -491,7 +513,7 @@ export default function CoursePlayerPage() {
                   : "text-white/70 hover:text-white"
               }`}
             >
-              Iniciar sesión
+              {t.tabLogin}
             </button>
             <button
               type="button"
@@ -505,7 +527,7 @@ export default function CoursePlayerPage() {
                   : "text-white/70 hover:text-white"
               }`}
             >
-              Crear cuenta
+              {t.tabRegister}
             </button>
           </div>
 
@@ -515,7 +537,7 @@ export default function CoursePlayerPage() {
                 type="text"
                 value={authName}
                 onChange={(e) => setAuthName(e.target.value)}
-                placeholder="TU NOMBRE"
+                placeholder={t.namePh}
                 required
                 className="rounded-full border border-white/20 bg-black px-4 py-3 text-[12px] text-white outline-none placeholder:text-white/45 focus:border-(--accent-green)"
               />
@@ -524,7 +546,7 @@ export default function CoursePlayerPage() {
               type="email"
               value={authEmail}
               onChange={(e) => setAuthEmail(e.target.value)}
-              placeholder="TU EMAIL"
+              placeholder={t.emailPh}
               required
               className="rounded-full border border-white/20 bg-black px-4 py-3 text-[12px] text-white outline-none placeholder:text-white/45 focus:border-(--accent-green)"
             />
@@ -532,7 +554,7 @@ export default function CoursePlayerPage() {
               type="password"
               value={authPassword}
               onChange={(e) => setAuthPassword(e.target.value)}
-              placeholder="CONTRASEÑA (MÍN. 6 CARACTERES)"
+              placeholder={t.passwordPh}
               required
               minLength={6}
               className="rounded-full border border-white/20 bg-black px-4 py-3 text-[12px] text-white outline-none placeholder:text-white/45 focus:border-(--accent-green)"
@@ -550,10 +572,10 @@ export default function CoursePlayerPage() {
               className="mt-1 w-full justify-center uppercase"
             >
               {authLoading
-                ? "Entrando..."
+                ? t.entering
                 : authMode === "login"
-                  ? "Entrar al curso"
-                  : "Crear cuenta y entrar"}
+                  ? t.enterBtn
+                  : t.registerBtn}
             </LiquidButton>
           </form>
 
@@ -562,7 +584,7 @@ export default function CoursePlayerPage() {
               to={`/cursos/${courseSlug}`}
               className="text-[12px] text-white/60 hover:text-(--accent-green)"
             >
-              ← Volver a la página del curso
+              {t.backToCoursePage}
             </Link>
           </div>
         </div>
@@ -574,14 +596,15 @@ export default function CoursePlayerPage() {
   if (syllabus && !enrolled) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-[680px] flex-col items-center justify-center gap-6 px-5 py-16 text-center">
+        <LanguageToggle lang={lang} onChange={handleLangChange} />
         <Lock size={46} className="text-(--accent-green)" />
         <h1 className="text-[24px] font-bold uppercase md:text-[32px]">
-          Acceso exclusivo para alumnos
+          {t.studentsOnlyTitle}
         </h1>
         <p className="font-redhat text-[15px] leading-relaxed text-white/75">
-          Has iniciado sesión como{" "}
-          <strong className="text-white">{studentEmail}</strong>, pero todavía
-          no tienes matrícula activa para{" "}
+          {t.signedInAs}{" "}
+          <strong className="text-white">{studentEmail}</strong>,{" "}
+          {t.notEnrolledYet}{" "}
           <strong className="text-white">{syllabus.title}</strong>.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
@@ -598,10 +621,10 @@ export default function CoursePlayerPage() {
               })
             }
           >
-            {syllabus.priceDisplay} — Comprar acceso
+            {syllabus.priceDisplay} — {t.buyAccess}
           </LiquidButton>
           <LiquidButton size="md" onClick={handleLogout}>
-            Cambiar de cuenta
+            {t.switchAccount}
           </LiquidButton>
         </div>
       </main>
@@ -634,14 +657,22 @@ export default function CoursePlayerPage() {
             {syllabus?.title || "Curso"}
           </Link>
           {isAdminPreview && (
-            <span className="hidden rounded-full bg-(--accent-green)/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-(--accent-green) sm:inline-block">
-              Vista Admin
-            </span>
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="rounded-full bg-(--accent-green)/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-(--accent-green)">
+                {t.adminPreview}
+              </span>
+              <Link
+                to="/admin"
+                className="rounded-full border border-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white/70 transition hover:border-white/40 hover:text-white"
+              >
+                ← {t.adminConsoleLink}
+              </Link>
+            </div>
           )}
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <div className="hidden items-center gap-2 sm:flex">
+          <div className="hidden items-center gap-2 md:flex">
             <div className="h-2 w-28 overflow-hidden rounded-full bg-white/10">
               <div
                 style={{ width: `${progressPct}%` }}
@@ -652,13 +683,14 @@ export default function CoursePlayerPage() {
               {completedCount}/{totalLessons} ({progressPct}%)
             </span>
           </div>
+          <LanguageToggle lang={lang} onChange={handleLangChange} compact />
           {!isAdminPreview && (
             <button
               type="button"
               onClick={handleLogout}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-[11px] text-white/70 hover:text-white"
             >
-              <LogOut size={12} /> Salir
+              <LogOut size={12} /> {t.signOut}
             </button>
           )}
         </div>
@@ -673,7 +705,7 @@ export default function CoursePlayerPage() {
         >
           <div className="mb-4 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase text-(--accent-green)">
-              Progreso del curso
+              {t.courseProgress}
             </span>
             <span className="text-[11px] text-white/60">{progressPct}%</span>
           </div>
@@ -688,7 +720,7 @@ export default function CoursePlayerPage() {
             {syllabus?.modules.map((mod) => (
               <div key={mod.id}>
                 <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-white/50">
-                  Módulo {mod.number} · {mod.title}
+                  {t.moduleWord} {mod.number} · {mod.title}
                 </p>
                 <div className="flex flex-col gap-1">
                   {mod.lessons.map((l) => {
@@ -736,7 +768,7 @@ export default function CoursePlayerPage() {
         <main className="min-w-0 px-5 py-8 md:px-10 lg:px-14 lg:py-10">
           {loadingLesson ? (
             <div className="py-20 text-center text-white/60">
-              Cargando lección...
+              {t.loadingLesson}
             </div>
           ) : lessonError ? (
             <div className="mx-auto max-w-[600px] rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-6 text-center">
@@ -749,17 +781,26 @@ export default function CoursePlayerPage() {
               <div className="flex items-center gap-3 text-yellow-300">
                 <ShieldAlert size={28} />
                 <span className="text-[12px] font-bold uppercase tracking-widest">
-                  Módulo {lessonData.lessonMeta?.moduleNumber} · Acuerdo Obligatorio
+                  {t.moduleWord} {lessonData.lessonMeta?.moduleNumber} ·{" "}
+                  {t.mandatoryAgreement}
                 </span>
               </div>
               <h1 className="mt-4 text-[22px] font-bold uppercase md:text-[28px]">
-                {lessonData.agreement.title}
+                {lessonData.agreementKey === "only-test-what-you-own"
+                  ? t.agreementTitleDefault
+                  : lessonData.agreement.title}
               </h1>
               <p className="font-redhat mt-3 text-[15px] leading-relaxed text-white/80">
-                {lessonData.agreement.description}
+                {lessonData.agreementKey === "only-test-what-you-own"
+                  ? t.agreementDescDefault
+                  : lessonData.agreement.description}
               </p>
               <blockquote className="my-6 rounded-xl border border-(--accent-green)/35 border-l-4 border-l-(--accent-green) bg-black/70 p-5 text-[16px] font-bold italic leading-relaxed text-white">
-                “{lessonData.agreement.rule}”
+                “
+                {lessonData.agreementKey === "only-test-what-you-own"
+                  ? t.agreementRuleDefault
+                  : lessonData.agreement.rule}
+                ”
               </blockquote>
 
               <label className="flex cursor-pointer items-start gap-3 text-[14px] text-white/90">
@@ -769,10 +810,7 @@ export default function CoursePlayerPage() {
                   onChange={(e) => setAgreementChecked(e.target.checked)}
                   className="mt-1 size-4 accent-(--accent-green)"
                 />
-                <span className="font-redhat">
-                  Acepto expresamente esta regla y entiendo que mi aceptación
-                  quedará registrada con fecha y hora.
-                </span>
+                <span className="font-redhat">{t.agreementCheckbox}</span>
               </label>
 
               <div className="mt-6">
@@ -783,8 +821,8 @@ export default function CoursePlayerPage() {
                   onClick={() => void handleAcceptAgreement()}
                 >
                   {submittingAgreement
-                    ? "Registrando..."
-                    : "Acepto y quiero abrir la lección"}
+                    ? t.recordingAgreement
+                    : t.acceptAgreementBtn}
                 </LiquidButton>
               </div>
             </div>
@@ -793,8 +831,9 @@ export default function CoursePlayerPage() {
               {/* Lesson Header */}
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-widest text-(--accent-green)">
-                  Módulo {lessonData.module?.number} · {lessonData.module?.title}{" "}
-                  · Lección {lessonData.lesson.id}
+                  {t.moduleWord} {lessonData.module?.number} ·{" "}
+                  {lessonData.module?.title} · {t.lessonWord}{" "}
+                  {lessonData.lesson.id}
                 </p>
                 <h1 className="mt-2 text-[24px] font-bold uppercase leading-[1.3] md:text-[34px]">
                   {lessonData.lesson.title}
@@ -809,21 +848,26 @@ export default function CoursePlayerPage() {
               {/* Optional Intro Paragraph (e.g., Lesson 6.1 testing rule reminder) */}
               {lessonData.lesson.introMarkdown && (
                 <div className="rounded-2xl border border-yellow-400/25 bg-yellow-500/5 px-5 py-3">
-                  <MarkdownContent markdown={lessonData.lesson.introMarkdown} />
+                  <MarkdownContent
+                    markdown={lessonData.lesson.introMarkdown}
+                    lang={lang}
+                  />
                 </div>
               )}
 
               {/* Video Player */}
               {renderVideoEmbed(
                 lessonData.lesson.videoUrl,
-                lessonData.lesson.videoMinutes
+                lessonData.lesson.videoMinutes,
+                t.videoPlaceholderTitle(lessonData.lesson.videoMinutes),
+                t.videoPlaceholderBody
               )}
 
               {/* Downloads */}
               {lessonData.lesson.downloads.length > 0 && (
                 <div className="rounded-2xl border border-white/12 bg-white/[0.03] p-5">
                   <h2 className="mb-3 text-[13px] font-bold uppercase text-(--accent-green)">
-                    Archivos descargables
+                    {t.downloadsTitle}
                   </h2>
                   <div className="flex flex-wrap gap-2.5">
                     {lessonData.lesson.downloads.map((dl) => (
@@ -844,7 +888,10 @@ export default function CoursePlayerPage() {
 
               {/* Written Lesson Text */}
               <article className="rounded-2xl border border-white/10 bg-[#090909] px-5 py-6 md:px-8 md:py-8">
-                <MarkdownContent markdown={lessonData.lesson.lessonMarkdown} />
+                <MarkdownContent
+                  markdown={lessonData.lesson.lessonMarkdown}
+                  lang={lang}
+                />
               </article>
 
               {/* Checklist ("Before the next lesson" / "Go-live checklist") */}
@@ -853,20 +900,20 @@ export default function CoursePlayerPage() {
                   <div>
                     <h2 className="text-[16px] font-bold uppercase text-(--accent-green) md:text-[18px]">
                       {lessonData.lesson.id === "10.1"
-                        ? "Go-live checklist"
-                        : "Before the next lesson"}
+                        ? t.checklistHeadingFinal
+                        : t.checklistHeadingDefault}
                     </h2>
                     <p className="font-redhat mt-1 text-[13px] text-white/65">
                       {lessonData.lesson.quiz.length > 0
-                        ? "Marca todas las casillas y comprueba tus respuestas del quiz debajo para desbloquear la siguiente lección."
-                        : "Marca todas las casillas para completar esta lección y desbloquear la siguiente."}
+                        ? t.checklistHelpWithQuiz
+                        : t.checklistHelpNoQuiz}
                     </p>
                   </div>
                   {progress?.completedLessonIds.includes(
                     lessonData.lesson.id
                   ) && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-(--accent-green)/15 px-3 py-1 text-[11px] font-bold uppercase text-(--accent-green)">
-                      <CheckCircle2 size={14} /> Completada
+                      <CheckCircle2 size={14} /> {t.completedBadge}
                     </span>
                   )}
                 </div>
@@ -927,11 +974,12 @@ export default function CoursePlayerPage() {
                   <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-[16px] font-bold uppercase text-(--accent-green) md:text-[18px]">
-                        {lessonData.lesson.id === "10.1" ? "Final Quiz" : "Quiz"}
+                        {lessonData.lesson.id === "10.1"
+                          ? t.finalQuizHeading
+                          : t.quizHeading}
                       </h2>
                       <p className="font-redhat mt-1 text-[13px] text-white/65">
-                        Nota mínima para aprobar:{" "}
-                        {lessonData.passMarkPercent || 70}%
+                        {t.passMarkLabel}: {lessonData.passMarkPercent || 70}%
                       </p>
                     </div>
                     {(quizResults?.attempt ||
@@ -1036,7 +1084,7 @@ export default function CoursePlayerPage() {
                         size="service"
                         disabled={quizSubmitting}
                       >
-                        {quizSubmitting ? "Corrigiendo..." : "Enviar respuestas"}
+                        {quizSubmitting ? t.grading : t.submitAnswers}
                       </LiquidButton>
                       {quizResults && (
                         <LiquidButton
@@ -1044,7 +1092,7 @@ export default function CoursePlayerPage() {
                           size="md"
                           onClick={handleRetryQuiz}
                         >
-                          Reintentar
+                          {t.retryQuiz}
                         </LiquidButton>
                       )}
                       {quizResults && (
@@ -1059,9 +1107,18 @@ export default function CoursePlayerPage() {
                             ? progress?.completedLessonIds.includes(
                                 lessonData.lesson.id
                               )
-                              ? `¡Aprobado! (${quizResults.attempt.score}/${quizResults.attempt.total}) — Siguiente lección desbloqueada.`
-                              : `¡Aprobado! (${quizResults.attempt.score}/${quizResults.attempt.total}) — Marca el checklist arriba para desbloquear la siguiente lección.`
-                            : `Resultado: ${quizResults.attempt.score}/${quizResults.attempt.total}. Puedes intentarlo de nuevo.`}
+                              ? t.quizPassedUnlocked(
+                                  quizResults.attempt.score,
+                                  quizResults.attempt.total
+                                )
+                              : t.quizPassedNeedChecklist(
+                                  quizResults.attempt.score,
+                                  quizResults.attempt.total
+                                )
+                            : t.quizFailed(
+                                quizResults.attempt.score,
+                                quizResults.attempt.total
+                              )}
                         </span>
                       )}
                     </div>
@@ -1091,15 +1148,15 @@ export default function CoursePlayerPage() {
                   >
                     {lessonData.navigation.next.unlocked ? (
                       <>
-                        Siguiente ({lessonData.navigation.next.id}){" "}
+                        {t.nextLesson} ({lessonData.navigation.next.id}){" "}
                         <ArrowRight size={15} />
                       </>
                     ) : (
                       <>
                         <Lock size={14} />{" "}
                         {lessonData.lesson.quiz.length > 0
-                          ? "Completa el checklist y aprueba el quiz"
-                          : "Completa el checklist"}
+                          ? t.lockedNeedBoth
+                          : t.lockedNeedChecklist}
                       </>
                     )}
                   </LiquidButton>

@@ -1,0 +1,801 @@
+export type UiLang = "en" | "es";
+
+export const ADMIN_LANG_KEY = "kosmokey_admin_lang";
+export const COURSE_LANG_KEY = "kosmokey_course_lang";
+
+export function normalizeLang(value?: string | null): UiLang | null {
+  if (!value) return null;
+  const v = value.trim().toLowerCase();
+  if (v === "en" || v.startsWith("en-")) return "en";
+  if (v === "es" || v.startsWith("es-")) return "es";
+  return null;
+}
+
+export function getInitialAdminLang(): UiLang {
+  try {
+    const saved = normalizeLang(window.localStorage.getItem(ADMIN_LANG_KEY));
+    if (saved) return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return "en";
+}
+
+export function getInitialCourseLang(courseLanguage?: string | null): UiLang {
+  try {
+    const saved = normalizeLang(window.localStorage.getItem(COURSE_LANG_KEY));
+    if (saved) return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return normalizeLang(courseLanguage) || "en";
+}
+
+export function saveAdminLang(lang: UiLang): void {
+  try {
+    window.localStorage.setItem(ADMIN_LANG_KEY, lang);
+  } catch {
+    // Ignore
+  }
+}
+
+export function saveCourseLang(lang: UiLang): void {
+  try {
+    window.localStorage.setItem(COURSE_LANG_KEY, lang);
+  } catch {
+    // Ignore
+  }
+}
+
+export function formatCurrency(value: number, lang: UiLang): string {
+  return new Intl.NumberFormat(lang === "es" ? "es-ES" : "en-IE", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+export function formatDate(iso: string, lang: UiLang, withTime = false): string {
+  const locale = lang === "es" ? "es-ES" : "en-GB";
+  const d = new Date(iso);
+  if (withTime) {
+    return d.toLocaleString(locale, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  return d.toLocaleDateString(locale, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export const ADMIN_TEXT = {
+  en: {
+    loadingPanel: "Loading dashboard...",
+    loginBadge: "Management Console",
+    loginTitle: "Kosmo Key Admin",
+    loginSubtitle:
+      "Sign in to manage revenue, LMS courses, pages, products, therapies, and team members.",
+    email: "Email",
+    password: "Password",
+    signingIn: "Signing in...",
+    signIn: "Sign in to Console",
+    backToSite: "← Back to website",
+    viewSite: "View site",
+    saving: "Saving...",
+    saveChanges: "Save changes",
+    saved: "Saved",
+    unsavedBadge: "Unsaved changes",
+    signOut: "Sign out",
+    savedToast: "Changes saved and published to the website.",
+    saveError: "Could not save changes.",
+    loginError: "Could not sign in.",
+    connectionError: "Connection error.",
+    resetConfirm: (section: string) =>
+      `Restore the "${section}" section to its default texts and images?`,
+    resetOk: (section: string) => `Section "${section}" restored.`,
+    resetError: "Could not restore section.",
+    testEmailSent: (to: string) => `Test email sent to ${to}.`,
+    testEmailError: "Error sending test email.",
+    groupPlatform: "Platform",
+    groupCms: "Website CMS",
+    tabs: {
+      payments: "Revenue & Payments",
+      courses: "Courses (LMS)",
+      inbox: "Inbox & Mail",
+      home: "Home",
+      team: "Team",
+      servicios: "Services",
+      terapias: "Therapies",
+      programas: "Programs",
+      productos: "Products",
+      experiencias: "Experiences",
+      site: "Header / Footer",
+      legal: "Legal Pages",
+    },
+    payments: {
+      title: "Revenue & Processed Payments",
+      syncedWithStripe: "Synced with Stripe",
+      refresh: "Refresh",
+      stripeLive: "Stripe Live",
+      stripeTest: "Stripe Test",
+      localMode: "Local Mode",
+      stripeWarning: "Stripe notice",
+      showingLocal: "showing local data",
+      totalRevenue: "Total Revenue",
+      last30Days: "Last 30 days",
+      today: "Today",
+      processedPayments: "Processed Payments",
+      pending: "Pending",
+      refunded: "Refunded",
+      avgTicket: "Average Order",
+      avgSubtitle: "Net average per completed payment",
+      webSalesOnly: "Website sales only",
+      monthlyChartTitle: "Revenue Trend (Last 6 Months)",
+      paymentSingular: "payment",
+      paymentPlural: "payments",
+      recentPaymentsTitle: "Recent Processed Payments",
+      colDate: "Date",
+      colCustomer: "Customer",
+      colItem: "Item / Order",
+      colAmount: "Amount",
+      colStatus: "Status",
+      colReceipt: "Receipt",
+      stripeCustomer: "Stripe Customer",
+      refundedShort: "ref.",
+      viewReceipt: "Receipt",
+      statusPaid: "Paid",
+      statusPending: "Pending",
+      statusRefunded: "Refunded",
+      statusPartialRefund: "Partial refund",
+      statusFailed: "Failed",
+      loadingPayments: "Loading payments from Stripe...",
+      noPayments:
+        "No payments processed yet for products, programs, or courses on this website.",
+    },
+    inbox: {
+      title: "Messages, Leads & Mail",
+      refresh: "Refresh",
+      mailStatus: "Mail Status (Hostinger Mail API)",
+      noUser: "(no user)",
+      connected: "Connected ✓",
+      disconnected: "Disconnected",
+      checkingSmtp: "Checking mail service...",
+      sendTestPlaceholder: "recipient@example.com",
+      sending: "Sending...",
+      sendTestBtn: "Send test email",
+      stripeOrders: "Stripe Orders",
+      noEmail: "No email",
+      noOrders: "No orders recorded yet.",
+      newsletter: "Newsletter",
+      noSubscribers: "No subscribers yet.",
+      waitlist: "Experiences Waitlist",
+      noWaitlist: "No signups yet.",
+      inquiries: "Service Inquiries",
+      noInquiries: "No inquiries recorded yet.",
+    },
+    legal: {
+      title: "Legal Pages",
+      restore: "Restore defaults",
+      pageTitle: "Page Title",
+      block: "Block",
+      delete: "Delete",
+      headingOptional: "Heading (optional)",
+      body: "Content",
+      addBlock: "Add legal block",
+      newSection: "New section",
+      tabs: {
+        avisoLegal: "Legal Notice",
+        politicaPrivacidad: "Privacy",
+        terminosCondiciones: "Terms",
+        politicaCookies: "Cookies",
+      },
+    },
+    cms: {
+      restoreSection: "Restore defaults",
+      homeTitle: "Home Page",
+      teamTitle: "Team & Collaborators",
+      serviciosTitle: "Services Page",
+      terapiasTitle: "Therapies Page",
+      programasTitle: "Programs Page",
+      productosTitle: "Products Page",
+      experienciasTitle: "Experiences Page",
+      siteTitle: "Header, Footer & Global Brand",
+    },
+  },
+  es: {
+    loadingPanel: "Cargando panel...",
+    loginBadge: "Panel de Gestión",
+    loginTitle: "Kosmo Key Admin",
+    loginSubtitle:
+      "Inicia sesión para gestionar ingresos, cursos LMS, textos, imágenes, productos y terapias.",
+    email: "Email",
+    password: "Contraseña",
+    signingIn: "Entrando...",
+    signIn: "Entrar al panel",
+    backToSite: "← Volver a la web",
+    viewSite: "Ver sitio",
+    saving: "Guardando...",
+    saveChanges: "Guardar cambios",
+    saved: "Guardado",
+    unsavedBadge: "Cambios sin guardar",
+    signOut: "Salir",
+    savedToast: "Cambios guardados y publicados en la web.",
+    saveError: "No se pudieron guardar los cambios.",
+    loginError: "No se pudo iniciar sesión.",
+    connectionError: "Error de conexión.",
+    resetConfirm: (section: string) =>
+      `¿Restaurar la sección "${section}" a sus textos e imágenes por defecto?`,
+    resetOk: (section: string) => `Sección "${section}" restaurada.`,
+    resetError: "Error al restaurar la sección.",
+    testEmailSent: (to: string) => `Correo de prueba enviado a ${to}.`,
+    testEmailError: "Error al enviar correo de prueba.",
+    groupPlatform: "Plataforma",
+    groupCms: "CMS Web",
+    tabs: {
+      payments: "Ingresos y Pagos",
+      courses: "Cursos (LMS)",
+      inbox: "Mensajes y Correo",
+      home: "Inicio",
+      team: "Equipo",
+      servicios: "Servicios",
+      terapias: "Terapias",
+      programas: "Programas",
+      productos: "Productos",
+      experiencias: "Experiencias",
+      site: "Header / Footer",
+      legal: "Legales",
+    },
+    payments: {
+      title: "Ingresos y Pagos Procesados",
+      syncedWithStripe: "Sincronizado con Stripe",
+      refresh: "Actualizar",
+      stripeLive: "Stripe Live",
+      stripeTest: "Stripe Test",
+      localMode: "Modo Local",
+      stripeWarning: "Aviso Stripe",
+      showingLocal: "mostrando datos locales",
+      totalRevenue: "Ingresos Totales",
+      last30Days: "Últimos 30 días",
+      today: "Hoy",
+      processedPayments: "Pagos Procesados",
+      pending: "Pendientes",
+      refunded: "Reembolsados",
+      avgTicket: "Ticket Medio",
+      avgSubtitle: "Promedio neto por pago completado",
+      webSalesOnly: "Solo ventas web",
+      monthlyChartTitle: "Evolución de Ingresos (Últimos 6 meses)",
+      paymentSingular: "pago",
+      paymentPlural: "pagos",
+      recentPaymentsTitle: "Últimos Pagos Procesados",
+      colDate: "Fecha",
+      colCustomer: "Cliente",
+      colItem: "Concepto / Pedido",
+      colAmount: "Importe",
+      colStatus: "Estado",
+      colReceipt: "Recibo",
+      stripeCustomer: "Cliente Stripe",
+      refundedShort: "reemb.",
+      viewReceipt: "Ver recibo",
+      statusPaid: "Pagado",
+      statusPending: "Pendiente",
+      statusRefunded: "Reembolsado",
+      statusPartialRefund: "Reemb. parcial",
+      statusFailed: "Fallido",
+      loadingPayments: "Cargando pagos desde Stripe...",
+      noPayments:
+        "Aún no hay pagos procesados desde los productos, programas o cursos de esta web.",
+    },
+    inbox: {
+      title: "Mensajes, Leads y Correo",
+      refresh: "Actualizar",
+      mailStatus: "Estado Correo (Hostinger Mail API)",
+      noUser: "(sin usuario)",
+      connected: "Conectado ✓",
+      disconnected: "Desconectado",
+      checkingSmtp: "Comprobando servicio de correo...",
+      sendTestPlaceholder: "destinatario@ejemplo.com",
+      sending: "Enviando...",
+      sendTestBtn: "Enviar correo de prueba",
+      stripeOrders: "Pedidos Stripe",
+      noEmail: "Sin email",
+      noOrders: "Aún no hay pedidos registrados.",
+      newsletter: "Newsletter",
+      noSubscribers: "Sin suscriptores todavía.",
+      waitlist: "Lista de espera Experiencias",
+      noWaitlist: "Sin registros todavía.",
+      inquiries: "Consultas de Servicios",
+      noInquiries: "Sin consultas registradas todavía.",
+    },
+    legal: {
+      title: "Páginas Legales",
+      restore: "Restaurar legales",
+      pageTitle: "Título de la página",
+      block: "Bloque",
+      delete: "Eliminar",
+      headingOptional: "Encabezado (opcional)",
+      body: "Contenido",
+      addBlock: "Añadir bloque legal",
+      newSection: "Nueva sección",
+      tabs: {
+        avisoLegal: "Aviso Legal",
+        politicaPrivacidad: "Privacidad",
+        terminosCondiciones: "Términos",
+        politicaCookies: "Cookies",
+      },
+    },
+    cms: {
+      restoreSection: "Restaurar valores por defecto",
+      homeTitle: "Página de Inicio",
+      teamTitle: "Equipo y Colaboradores",
+      serviciosTitle: "Página de Servicios",
+      terapiasTitle: "Página de Terapias",
+      programasTitle: "Página de Programas",
+      productosTitle: "Página de Productos",
+      experienciasTitle: "Página de Experiencias",
+      siteTitle: "Header, Footer y Marca Global",
+    },
+  },
+} as const;
+
+export const COURSES_ADMIN_TEXT = {
+  en: {
+    loading: "Loading LMS courses...",
+    title: "Courses Editor (LMS)",
+    subtitle:
+      "Manage curriculum modules, private video scripts, Markdown lessons, checklists, quizzes, and enrolled students.",
+    newBtn: "New",
+    importJson: "Import JSON",
+    importJsonTitle: "Import course.json generated by parse_course.py",
+    exportMd: "Export .md",
+    studentPreview: "Student view",
+    saveCourse: "Save course",
+    saving: "Saving...",
+    saved: "Saved",
+    publishedBadge: "Published",
+    draftBadge: "Draft",
+    statModules: "modules",
+    statLessons: "lessons",
+    statMinutes: "min",
+    statChecklist: "checklist",
+    statQuiz: "quiz Qs",
+    statStudents: "students",
+    tabCurriculum: "Modules & Lessons",
+    tabStudents: "Students & Access",
+    tabSettings: "Course Settings",
+    settingsTitle: "Course Settings & Pricing (connected to Stripe Checkout)",
+    coverLabel: "Course cover image",
+    courseTitle: "Course title",
+    courseSubtitle: "Subtitle",
+    instructor: "Instructor",
+    language: "Default course language",
+    langEn: "English (en)",
+    langEs: "Español (es)",
+    priceEur: "Price € (Stripe Checkout)",
+    passMark: "Quiz pass mark (%)",
+    publishedCheckbox: (slug: string) =>
+      `Course published and visible on the website (/programas and /cursos/${slug})`,
+    overviewMd: "Course Overview (Markdown)",
+    enrollTitle: "Grant manual student access",
+    enrollPlaceholder: "student@email.com",
+    enrollBtn: "Grant access",
+    enrolling: "Enrolling...",
+    sendWelcomeEmail:
+      "Send welcome email with course access link (Hostinger Mail API)",
+    enrolledListTitle: "Enrolled Students",
+    noStudents:
+      "No students enrolled yet. Anyone who buys via Stripe Checkout will appear here automatically.",
+    sourceLabel: "Source",
+    progressLabel: "Progress",
+    lessonsUnit: "lessons",
+    agreementAccepted: "6.1 safety rule accepted ✓",
+    revoke: "Revoke",
+    revokeConfirm: (email: string) => `Revoke course access for ${email}?`,
+    modulesHeader: "Modules",
+    addModule: "Module",
+    searchLessons: "Filter lessons...",
+    addLesson: "Add lesson",
+    moduleLabel: "Module",
+    deleteModule: "Delete module",
+    deleteModuleConfirm: (title: string) =>
+      `Delete module "${title}" and all of its lessons?`,
+    moduleTitle: "Module title",
+    moduleGoal: "Module goal",
+    lessonLabel: "Lesson",
+    previewLesson: "Preview lesson",
+    deleteLesson: "Delete lesson",
+    deleteLessonConfirm: (id: string) => `Delete lesson ${id}?`,
+    lessonTitle: "Lesson title",
+    lessonSummary: "Summary (1 sentence)",
+    tabVideo: "Video & Scenes",
+    tabText: "Markdown Text",
+    tabChecklist: "Checklist",
+    tabQuiz: "Quiz",
+    videoUrlLabel: "Video URL (YouTube, Vimeo, or uploaded MP4)",
+    videoPlaceholder: "https://youtu.be/... or https://vimeo.com/...",
+    uploadMp4: "Upload MP4",
+    durationMin: "Duration (min)",
+    agreementLabel: "Mandatory agreement before opening",
+    agreementNone: "None",
+    agreementMod6: "only-test-what-you-own (Module 6 safety rule)",
+    downloadsLabel: "Downloadable files",
+    uploadFile: "+ Upload file",
+    noDownloads: "No downloadable files attached to this lesson.",
+    scenesTitle: "Scene Script / Teleprompter (Admin Only)",
+    scenesSubtitle:
+      "Production notes only — strictly hidden from all student views and APIs.",
+    addScene: "Scene",
+    sceneLabel: "Scene",
+    sceneNamePh: "Scene name (Hook, Demo...)",
+    sceneShowPh: "What to show on screen",
+    sceneSayPh: "Voiceover script (Say)",
+    markdownLabel: "Written lesson content (Markdown)",
+    modeEdit: "Edit",
+    modeSplit: "Split",
+    modePreview: "Preview",
+    checklistNote:
+      "Stable item IDs preserve student progress when you edit or add tasks.",
+    addGroup: "Group",
+    groupTitlePh:
+      "Optional group heading (e.g. Secrets, Server — leave empty for ungrouped)",
+    addTask: "Add checklist item",
+    quizNote:
+      "Select the radio button next to the correct answer. Answer positions are randomized automatically for students.",
+    addQuestion: "Add question",
+    questionLabel: "Question",
+    correctBadge: "Correct",
+    markCorrectTitle: "Mark as correct answer",
+    selectLessonEmpty:
+      "Select a lesson from the curriculum tree on the left to edit its video scenes, Markdown text, checklist, and quiz.",
+    toasts: {
+      loadErr: "Could not load courses.",
+      saveOk: (t: string) => `Course "${t}" saved and published.`,
+      saveErr: "Error saving course.",
+      draftCreated: "Draft created. Click Save course to persist it.",
+      importErr: "Error importing JSON.",
+      invalidJson: "Invalid JSON file.",
+      exportErr: "Error exporting Markdown.",
+      enrollOk: (e: string) => `Access granted to ${e}.`,
+      enrollErr: "Could not enroll student.",
+      revokeOk: (e: string) => `Access revoked for ${e}.`,
+      videoUploaded: "Video uploaded and linked to lesson.",
+      fileUploaded: "Downloadable file attached to lesson.",
+      uploadErr: "File upload failed.",
+    },
+  },
+  es: {
+    loading: "Cargando cursos LMS...",
+    title: "Editor de Cursos (LMS)",
+    subtitle:
+      "Gestiona módulos, guiones de vídeo, texto Markdown, checklists, quizzes y alumnos inscritos.",
+    newBtn: "Nuevo",
+    importJson: "Importar JSON",
+    importJsonTitle: "Importar course.json generado por parse_course.py",
+    exportMd: "Exportar .md",
+    studentPreview: "Vista alumno",
+    saveCourse: "Guardar curso",
+    saving: "Guardando...",
+    saved: "Guardado",
+    publishedBadge: "Publicado",
+    draftBadge: "Borrador",
+    statModules: "módulos",
+    statLessons: "lecciones",
+    statMinutes: "min",
+    statChecklist: "checklist",
+    statQuiz: "preguntas",
+    statStudents: "alumnos",
+    tabCurriculum: "Módulos y Lecciones",
+    tabStudents: "Alumnos y Accesos",
+    tabSettings: "Ajustes del Curso",
+    settingsTitle: "Configuración y Precio (conectado a Stripe Checkout)",
+    coverLabel: "Imagen de portada del curso",
+    courseTitle: "Título del curso",
+    courseSubtitle: "Subtítulo",
+    instructor: "Instructor",
+    language: "Idioma por defecto del curso",
+    langEn: "English (en)",
+    langEs: "Español (es)",
+    priceEur: "Precio € (Stripe Checkout)",
+    passMark: "Nota mínima de Quiz (%)",
+    publishedCheckbox: (slug: string) =>
+      `Curso publicado y visible en la web (/programas y /cursos/${slug})`,
+    overviewMd: "Resumen del curso (Markdown)",
+    enrollTitle: "Conceder acceso manual a un alumno",
+    enrollPlaceholder: "alumno@email.com",
+    enrollBtn: "Dar acceso",
+    enrolling: "Matriculando...",
+    sendWelcomeEmail:
+      "Enviar email de bienvenida con enlace al curso (Hostinger Mail API)",
+    enrolledListTitle: "Alumnos Matriculados",
+    noStudents:
+      "Todavía no hay alumnos matriculados. Quienes compren vía Stripe aparecerán aquí automáticamente.",
+    sourceLabel: "Origen",
+    progressLabel: "Progreso",
+    lessonsUnit: "lecciones",
+    agreementAccepted: "Acuerdo 6.1 aceptado ✓",
+    revoke: "Revocar",
+    revokeConfirm: (email: string) => `¿Revocar acceso al curso para ${email}?`,
+    modulesHeader: "Módulos",
+    addModule: "Módulo",
+    searchLessons: "Filtrar lecciones...",
+    addLesson: "Añadir lección",
+    moduleLabel: "Módulo",
+    deleteModule: "Eliminar módulo",
+    deleteModuleConfirm: (title: string) =>
+      `¿Eliminar módulo "${title}" y todas sus lecciones?`,
+    moduleTitle: "Título del módulo",
+    moduleGoal: "Objetivo del módulo",
+    lessonLabel: "Lección",
+    previewLesson: "Abrir lección",
+    deleteLesson: "Eliminar lección",
+    deleteLessonConfirm: (id: string) => `¿Eliminar lección ${id}?`,
+    lessonTitle: "Título de la lección",
+    lessonSummary: "Resumen (1 frase)",
+    tabVideo: "Vídeo & Escenas",
+    tabText: "Texto Markdown",
+    tabChecklist: "Checklist",
+    tabQuiz: "Quiz",
+    videoUrlLabel: "URL del Vídeo (YouTube, Vimeo o MP4 subido)",
+    videoPlaceholder: "https://youtu.be/... o https://vimeo.com/...",
+    uploadMp4: "Subir MP4",
+    durationMin: "Duración (min)",
+    agreementLabel: "Acuerdo obligatorio antes de abrir",
+    agreementNone: "Ninguno",
+    agreementMod6: "only-test-what-you-own (Regla Módulo 6)",
+    downloadsLabel: "Archivos descargables",
+    uploadFile: "+ Subir archivo",
+    noDownloads: "Sin archivos adjuntos en esta lección.",
+    scenesTitle: "Guión de Escenas / Teleprompter (Solo Admin)",
+    scenesSubtitle:
+      "Material de producción — nunca se muestra a los alumnos ni en las APIs públicas.",
+    addScene: "Escena",
+    sceneLabel: "Escena",
+    sceneNamePh: "Nombre (Hook, Demo...)",
+    sceneShowPh: "Qué mostrar en pantalla",
+    sceneSayPh: "Guión de voz (Say)",
+    markdownLabel: "Contenido escrito de la lección (Markdown)",
+    modeEdit: "Editar",
+    modeSplit: "Dividido",
+    modePreview: "Vista previa",
+    checklistNote:
+      "Los IDs estables protegen el progreso de los alumnos al editar o añadir tareas.",
+    addGroup: "Grupo",
+    groupTitlePh:
+      "Título de grupo opcional (ej. Secrets, Server — dejar vacío si no usa grupos)",
+    addTask: "Añadir tarea",
+    quizNote:
+      "Marca el botón junto a la respuesta correcta. El orden de las opciones se mezcla automáticamente para los alumnos.",
+    addQuestion: "Añadir pregunta",
+    questionLabel: "Pregunta",
+    correctBadge: "Correcta",
+    markCorrectTitle: "Marcar como respuesta correcta",
+    selectLessonEmpty:
+      "Selecciona una lección en el árbol de la izquierda para editar sus escenas de vídeo, texto Markdown, checklist y quiz.",
+    toasts: {
+      loadErr: "No se pudieron cargar los cursos.",
+      saveOk: (t: string) => `Curso "${t}" guardado y publicado.`,
+      saveErr: "Error al guardar el curso.",
+      draftCreated: "Borrador creado. Pulsa Guardar curso para publicarlo.",
+      importErr: "Error al importar JSON.",
+      invalidJson: "Archivo JSON inválido.",
+      exportErr: "Error al exportar Markdown.",
+      enrollOk: (e: string) => `Acceso concedido a ${e}.`,
+      enrollErr: "No se pudo matricular.",
+      revokeOk: (e: string) => `Acceso revocado para ${e}.`,
+      videoUploaded: "Vídeo subido y enlazado a la lección.",
+      fileUploaded: "Archivo descargable añadido a la lección.",
+      uploadErr: "Error de subida.",
+    },
+  },
+} as const;
+
+export const COURSE_TEXT = {
+  en: {
+    // Landing
+    loadingCourse: "Loading course...",
+    notFound: "Course not found.",
+    backToPrograms: "Back to programs",
+    selfPacedBadge: "Self-paced Course",
+    createdBy: "Created by",
+    instructorBio: "Web development, practical security & real AI launches",
+    statModules: "Modules",
+    statLessons: "lessons",
+    statVideos: "Step-by-step videos",
+    statChecklists: "Interactive checklists",
+    statQuiz: "Quiz questions",
+    enterCourse: "Open course",
+    buyCourse: "Enroll now",
+    alreadyStudent: "Already enrolled · Sign in",
+    fullCurriculum: "Full curriculum",
+    collapseAll: "Collapse all",
+    expandAll: "Expand all",
+    moduleWord: "Module",
+    lessonWord: "Lesson",
+    completedBadge: "Completed",
+    safetyRuleBadge: "Safety rule",
+    openLesson: "Open",
+    lockedLesson: "Students only",
+    checklistWord: "checklist",
+    questionsWord: "questions",
+    readyTitle: "Ready to take your idea to production?",
+    readySubtitle:
+      "Instant access to all 10 modules, interactive checklists, copy-ready Claude Code prompts, and quizzes.",
+    // Player Auth
+    campusBadge: "Kosmo Key Campus",
+    courseAccess: "Course access",
+    loginHint: "Sign in with the email you used to purchase the course.",
+    registerHint:
+      "Create your password using the same email from your purchase to enter.",
+    tabLogin: "Sign in",
+    tabRegister: "Create account",
+    namePh: "YOUR NAME",
+    emailPh: "YOUR EMAIL",
+    passwordPh: "PASSWORD (MIN. 6 CHARACTERS)",
+    entering: "Signing in...",
+    enterBtn: "Enter course",
+    registerBtn: "Create account & enter",
+    backToCoursePage: "← Back to course page",
+    studentsOnlyTitle: "Enrolled students only",
+    signedInAs: "You are signed in as",
+    notEnrolledYet: "but you do not have an active enrollment for",
+    buyAccess: "Buy access",
+    switchAccount: "Switch account",
+    // Player Shell
+    adminPreview: "Admin Preview",
+    adminConsoleLink: "Admin",
+    signOut: "Sign out",
+    courseProgress: "Course progress",
+    loadingLesson: "Loading lesson...",
+    cannotOpenLesson: "Unable to open this lesson.",
+    connectionError: "Connection error while loading the lesson.",
+    // Agreement Gate
+    mandatoryAgreement: "Mandatory Agreement",
+    agreementTitleDefault: "Only test what you own",
+    agreementDescDefault:
+      "Before opening Module 6 (Security Testing), confirm that you understand and accept this rule:",
+    agreementRuleDefault:
+      "I will only run security tests against apps and servers that I own, or that I have written permission to test.",
+    agreementCheckbox:
+      "I explicitly accept this rule and understand that my acceptance will be recorded with a timestamp.",
+    recordingAgreement: "Recording...",
+    acceptAgreementBtn: "I accept — open lesson",
+    // Video & Downloads
+    videoPlaceholderTitle: (min: number) => `Lesson video (${min} min)`,
+    videoPlaceholderBody:
+      "The video will appear here once uploaded from the course editor. All written content, commands, checklists, and quiz questions are ready below.",
+    downloadsTitle: "Downloadable files",
+    // Checklist
+    checklistHeadingDefault: "Before the next lesson",
+    checklistHeadingFinal: "Go-live checklist",
+    checklistHelpWithQuiz:
+      "Tick every item and pass the quiz below to complete this lesson and unlock the next one.",
+    checklistHelpNoQuiz:
+      "Tick every item to complete this lesson and unlock the next one.",
+    lessonUnlockedNotice:
+      "Lesson completed! The next lesson is now unlocked.",
+    // Quiz
+    quizHeading: "Quiz",
+    finalQuizHeading: "Final Quiz",
+    passMarkLabel: "Minimum score to pass",
+    grading: "Checking...",
+    submitAnswers: "Check answers",
+    retryQuiz: "Try again",
+    quizPassedUnlocked: (score: number, total: number) =>
+      `Passed! (${score}/${total}) — Next lesson unlocked.`,
+    quizPassedNeedChecklist: (score: number, total: number) =>
+      `Passed! (${score}/${total}) — Tick the checklist above to unlock the next lesson.`,
+    quizFailed: (score: number, total: number) =>
+      `Score: ${score}/${total}. Click Try again for a fresh attempt.`,
+    // Navigation
+    nextLesson: "Next",
+    lockedNeedBoth: "Complete checklist & pass quiz",
+    lockedNeedChecklist: "Complete checklist",
+  },
+  es: {
+    // Landing
+    loadingCourse: "Cargando curso...",
+    notFound: "Curso no encontrado.",
+    backToPrograms: "Volver a programas",
+    selfPacedBadge: "Curso Self-Paced",
+    createdBy: "Creado por",
+    instructorBio: "Desarrollo web, seguridad práctica y despliegue real con IA",
+    statModules: "Módulos",
+    statLessons: "lecciones",
+    statVideos: "Vídeos paso a paso",
+    statChecklists: "Checklists interactivos",
+    statQuiz: "Preguntas de quiz",
+    enterCourse: "Entrar al curso",
+    buyCourse: "Comprar curso",
+    alreadyStudent: "Ya soy alumno · Acceder",
+    fullCurriculum: "Temario completo",
+    collapseAll: "Contraer todos",
+    expandAll: "Expandir todos",
+    moduleWord: "Módulo",
+    lessonWord: "Lección",
+    completedBadge: "Completada",
+    safetyRuleBadge: "Regla de seguridad",
+    openLesson: "Abrir",
+    lockedLesson: "Solo alumnos",
+    checklistWord: "checklist",
+    questionsWord: "preguntas",
+    readyTitle: "¿Listo para llevar tu idea a producción?",
+    readySubtitle:
+      "Acceso inmediato a los 10 módulos, checklists interactivos, prompts listos para Claude Code y quizzes de repaso.",
+    // Player Auth
+    campusBadge: "Campus Kosmo Key",
+    courseAccess: "Acceso al curso",
+    loginHint: "Inicia sesión con el email con el que compraste el curso.",
+    registerHint:
+      "Crea tu contraseña usando el mismo email de tu compra para entrar.",
+    tabLogin: "Iniciar sesión",
+    tabRegister: "Crear cuenta",
+    namePh: "TU NOMBRE",
+    emailPh: "TU EMAIL",
+    passwordPh: "CONTRASEÑA (MÍN. 6 CARACTERES)",
+    entering: "Entrando...",
+    enterBtn: "Entrar al curso",
+    registerBtn: "Crear cuenta y entrar",
+    backToCoursePage: "← Volver a la página del curso",
+    studentsOnlyTitle: "Acceso exclusivo para alumnos",
+    signedInAs: "Has iniciado sesión como",
+    notEnrolledYet: "pero todavía no tienes matrícula activa para",
+    buyAccess: "Comprar acceso",
+    switchAccount: "Cambiar de cuenta",
+    // Player Shell
+    adminPreview: "Vista Admin",
+    adminConsoleLink: "Admin",
+    signOut: "Salir",
+    courseProgress: "Progreso del curso",
+    loadingLesson: "Cargando lección...",
+    cannotOpenLesson: "No se puede abrir esta lección.",
+    connectionError: "Error de conexión al cargar la lección.",
+    // Agreement Gate
+    mandatoryAgreement: "Acuerdo Obligatorio",
+    agreementTitleDefault: "Solo prueba lo que es tuyo",
+    agreementDescDefault:
+      "Antes de acceder al Módulo 6 (Pruebas de seguridad), confirma que entiendes y aceptas esta norma:",
+    agreementRuleDefault:
+      "Solo ejecutaré pruebas de seguridad contra aplicaciones y servidores que sean de mi propiedad o para los que tenga permiso por escrito.",
+    agreementCheckbox:
+      "Acepto expresamente esta regla y entiendo que mi aceptación quedará registrada con fecha y hora.",
+    recordingAgreement: "Registrando...",
+    acceptAgreementBtn: "Acepto y quiero abrir la lección",
+    // Video & Downloads
+    videoPlaceholderTitle: (min: number) => `Vídeo de la lección (${min} min)`,
+    videoPlaceholderBody:
+      "El vídeo se publicará aquí en cuanto esté subido desde el editor de cursos. Ya tienes todo el contenido escrito, comandos, checklist y quiz disponibles debajo.",
+    downloadsTitle: "Archivos descargables",
+    // Checklist
+    checklistHeadingDefault: "Antes de la siguiente lección",
+    checklistHeadingFinal: "Checklist de lanzamiento",
+    checklistHelpWithQuiz:
+      "Marca todas las casillas y aprueba el quiz debajo para completar esta lección y desbloquear la siguiente.",
+    checklistHelpNoQuiz:
+      "Marca todas las casillas para completar esta lección y desbloquear la siguiente.",
+    lessonUnlockedNotice:
+      "¡Lección completada! Ya tienes desbloqueada la siguiente.",
+    // Quiz
+    quizHeading: "Quiz",
+    finalQuizHeading: "Quiz Final",
+    passMarkLabel: "Nota mínima para aprobar",
+    grading: "Corrigiendo...",
+    submitAnswers: "Comprobar respuestas",
+    retryQuiz: "Reintentar",
+    quizPassedUnlocked: (score: number, total: number) =>
+      `¡Aprobado! (${score}/${total}) — Siguiente lección desbloqueada.`,
+    quizPassedNeedChecklist: (score: number, total: number) =>
+      `¡Aprobado! (${score}/${total}) — Marca el checklist arriba para desbloquear la siguiente lección.`,
+    quizFailed: (score: number, total: number) =>
+      `Resultado: ${score}/${total}. Pulsa Reintentar para intentarlo de nuevo.`,
+    // Navigation
+    nextLesson: "Siguiente",
+    lockedNeedBoth: "Completa el checklist y aprueba el quiz",
+    lockedNeedChecklist: "Completa el checklist",
+  },
+} as const;

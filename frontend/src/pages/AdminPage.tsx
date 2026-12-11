@@ -30,6 +30,15 @@ import {
 import { useCms } from "../context/CmsContext";
 import ImageField from "../components/admin/ImageField";
 import CoursesAdminTab from "../components/admin/CoursesAdminTab";
+import LanguageToggle from "../components/LanguageToggle";
+import {
+  ADMIN_TEXT,
+  formatCurrency,
+  formatDate,
+  getInitialAdminLang,
+  saveAdminLang,
+  type UiLang,
+} from "../i18n/uiLang";
 import type { CmsContent, CmsLegalPage } from "../types/cms";
 
 type SectionTab =
@@ -122,23 +131,16 @@ interface AdminOverview {
   revenue: StripeRevenueSummary;
 }
 
-function formatEur(value: number): string {
-  return new Intl.NumberFormat("es-ES", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
 const TOKEN_KEY = "kosmokey_admin_token";
 
 const inputCls =
-  "w-full rounded-lg border border-white/15 bg-black px-3.5 py-2 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-(--accent-green)";
+  "w-full rounded-xl border border-white/12 bg-black/90 px-3.5 py-2.5 text-[13px] text-white outline-none transition placeholder:text-white/35 focus:border-(--accent-green) focus:ring-2 focus:ring-(--accent-green)/15";
 const textareaCls =
-  "w-full rounded-lg border border-white/15 bg-black px-3.5 py-2 text-[13px] leading-relaxed text-white outline-none placeholder:text-white/35 focus:border-(--accent-green)";
-const labelCls = "text-[11px] font-bold uppercase text-white/70";
-const cardCls = "rounded-2xl border border-white/12 bg-[#0d0d0d] p-5 flex flex-col gap-4";
+  "w-full rounded-xl border border-white/12 bg-black/90 px-3.5 py-2.5 text-[13px] leading-relaxed text-white outline-none transition placeholder:text-white/35 focus:border-(--accent-green) focus:ring-2 focus:ring-(--accent-green)/15";
+const labelCls =
+  "font-redhat text-[11px] font-bold uppercase tracking-wider text-white/60";
+const cardCls =
+  "rounded-2xl border border-white/10 bg-gradient-to-b from-[#121212] to-[#0b0b0b] p-5 md:p-6 shadow-lg shadow-black/40 flex flex-col gap-4";
 
 function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
   const target = index + direction;
@@ -160,6 +162,15 @@ function slugify(value: string): string {
 
 export default function AdminPage() {
   const { content, setContentLocal, refreshCms } = useCms();
+  const [lang, setLang] = useState<UiLang>(() => getInitialAdminLang());
+  const t = ADMIN_TEXT[lang];
+  const formatEur = (value: number) => formatCurrency(value, lang);
+
+  function handleChangeLang(next: UiLang) {
+    setLang(next);
+    saveAdminLang(next);
+  }
+
   const [token, setToken] = useState<string>(
     () => window.localStorage.getItem(TOKEN_KEY) || ""
   );
@@ -259,7 +270,7 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data?.error || "No se pudo iniciar sesión.");
+        throw new Error(data?.error || t.loginError);
       }
       window.localStorage.setItem(TOKEN_KEY, data.token);
       setToken(data.token);
@@ -268,7 +279,7 @@ export default function AdminPage() {
       await refreshCms();
     } catch (err) {
       setLoginError(
-        err instanceof Error ? err.message : "Error de conexión."
+        err instanceof Error ? err.message : t.connectionError
       );
     } finally {
       setLoggingIn(false);
@@ -299,16 +310,16 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data?.error || "No se pudieron guardar los cambios.");
+        throw new Error(data?.error || t.saveError);
       }
       setDraft(data.cms);
       setContentLocal(data.cms);
       setDirty(false);
-      showToast("ok", "Cambios guardados y publicados en la web.");
+      showToast("ok", t.savedToast);
     } catch (err) {
       showToast(
         "err",
-        err instanceof Error ? err.message : "Error al guardar."
+        err instanceof Error ? err.message : t.saveError
       );
     } finally {
       setSaving(false);
@@ -316,11 +327,7 @@ export default function AdminPage() {
   }
 
   async function handleResetSection(section: keyof CmsContent) {
-    if (
-      !window.confirm(
-        `¿Restaurar la sección "${section}" a sus textos e imágenes por defecto?`
-      )
-    ) {
+    if (!window.confirm(t.resetConfirm(section))) {
       return;
     }
     try {
@@ -333,13 +340,13 @@ export default function AdminPage() {
         body: JSON.stringify({ section }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error al restaurar.");
+      if (!res.ok) throw new Error(data?.error || t.resetError);
       setDraft(data.cms);
       setContentLocal(data.cms);
       setDirty(false);
-      showToast("ok", `Sección "${section}" restaurada.`);
+      showToast("ok", t.resetOk(section));
     } catch (err) {
-      showToast("err", err instanceof Error ? err.message : "Error.");
+      showToast("err", err instanceof Error ? err.message : t.resetError);
     }
   }
 
@@ -356,10 +363,10 @@ export default function AdminPage() {
         body: JSON.stringify({ to: testEmailTo }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error al enviar correo.");
-      showToast("ok", `Correo de prueba enviado a ${testEmailTo}.`);
+      if (!res.ok) throw new Error(data?.error || t.testEmailError);
+      showToast("ok", t.testEmailSent(testEmailTo));
     } catch (err) {
-      showToast("err", err instanceof Error ? err.message : "Error SMTP.");
+      showToast("err", err instanceof Error ? err.message : t.testEmailError);
     } finally {
       setSendingTestEmail(false);
     }
@@ -367,31 +374,33 @@ export default function AdminPage() {
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black text-white/70">
-        Cargando panel...
+      <div className="flex min-h-screen items-center justify-center bg-[#050505] text-white/70">
+        {t.loadingPanel}
       </div>
     );
   }
 
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black px-4 py-12 text-white">
-        <div className="w-full max-w-[440px] rounded-3xl border border-white/15 bg-[#0b0b0b] p-8 shadow-2xl">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#080d05] via-[#050505] to-black px-4 py-12 text-white">
+        <div className="w-full max-w-[440px] rounded-3xl border border-white/12 bg-gradient-to-b from-[#111111] to-[#0a0a0a] p-8 shadow-2xl">
+          <div className="mb-5 flex justify-end">
+            <LanguageToggle lang={lang} onChange={handleChangeLang} />
+          </div>
           <div className="mb-7 text-center">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-(--accent-green)">
-              Panel de Gestión
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-(--accent-green)">
+              {t.loginBadge}
             </p>
             <h1 className="mt-2 text-[24px] font-bold uppercase">
-              Kosmo Key CMS
+              {t.loginTitle}
             </h1>
-            <p className="mt-1.5 text-[13px] text-white/60">
-              Inicia sesión para editar textos, imágenes, productos, programas y
-              terapias.
+            <p className="font-redhat mt-2 text-[13px] leading-relaxed text-white/60">
+              {t.loginSubtitle}
             </p>
           </div>
           <form onSubmit={handleLogin} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className={labelCls}>Email</label>
+              <label className={labelCls}>{t.email}</label>
               <input
                 type="email"
                 required
@@ -401,7 +410,7 @@ export default function AdminPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={labelCls}>Contraseña</label>
+              <label className={labelCls}>{t.password}</label>
               <input
                 type="password"
                 required
@@ -412,22 +421,22 @@ export default function AdminPage() {
               />
             </div>
             {loginError && (
-              <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-[12px] text-red-300">
+              <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-[12px] text-red-300">
                 {loginError}
               </p>
             )}
             <button
               type="submit"
               disabled={loggingIn}
-              className="mt-2 cursor-pointer rounded-full bg-(--accent-green) py-3 text-[13px] font-bold uppercase text-black transition hover:opacity-90 disabled:opacity-50"
+              className="mt-2 cursor-pointer rounded-xl bg-(--accent-green) py-3 text-[13px] font-bold uppercase text-black transition hover:opacity-90 disabled:opacity-50"
             >
-              {loggingIn ? "Entrando..." : "Entrar al panel"}
+              {loggingIn ? t.signingIn : t.signIn}
             </button>
             <Link
               to="/"
               className="mt-1 text-center text-[12px] text-white/60 transition hover:text-white"
             >
-              ← Volver a la web
+              {t.backToSite}
             </Link>
           </form>
         </div>
@@ -435,23 +444,50 @@ export default function AdminPage() {
     );
   }
 
-  const tabs: Array<{
+  const inboxCount =
+    (overview?.submissions.newsletter.length || 0) +
+    (overview?.submissions.waitlist.length || 0) +
+    (overview?.submissions.inquiries.length || 0);
+
+  const platformTabs: Array<{
+    id: SectionTab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }> = [
+    {
+      id: "payments",
+      label: t.tabs.payments,
+      icon: <TrendingUp size={15} />,
+      badge: overview?.revenue.paidCount || undefined,
+    },
+    { id: "courses", label: t.tabs.courses, icon: <BookOpen size={15} /> },
+    {
+      id: "inbox",
+      label: t.tabs.inbox,
+      icon: <Inbox size={15} />,
+      badge: inboxCount || undefined,
+    },
+  ];
+
+  const cmsTabs: Array<{
     id: SectionTab;
     label: string;
     icon: React.ReactNode;
   }> = [
-    { id: "payments", label: "Ingresos y Pagos", icon: <TrendingUp size={16} /> },
-    { id: "courses", label: "Cursos (LMS)", icon: <BookOpen size={16} /> },
-    { id: "home", label: "Inicio", icon: <Home size={16} /> },
-    { id: "team", label: "Equipo", icon: <Users size={16} /> },
-    { id: "servicios", label: "Servicios", icon: <Briefcase size={16} /> },
-    { id: "terapias", label: "Terapias", icon: <Wind size={16} /> },
-    { id: "programas", label: "Programas", icon: <Layers size={16} /> },
-    { id: "productos", label: "Productos", icon: <Package size={16} /> },
-    { id: "experiencias", label: "Experiencias", icon: <Sparkles size={16} /> },
-    { id: "site", label: "Header / Footer", icon: <Globe size={16} /> },
-    { id: "legal", label: "Legales", icon: <FileText size={16} /> },
-    { id: "inbox", label: "Mensajes y Correo", icon: <Inbox size={16} /> },
+    { id: "home", label: t.tabs.home, icon: <Home size={15} /> },
+    { id: "team", label: t.tabs.team, icon: <Users size={15} /> },
+    { id: "servicios", label: t.tabs.servicios, icon: <Briefcase size={15} /> },
+    { id: "terapias", label: t.tabs.terapias, icon: <Wind size={15} /> },
+    { id: "programas", label: t.tabs.programas, icon: <Layers size={15} /> },
+    { id: "productos", label: t.tabs.productos, icon: <Package size={15} /> },
+    {
+      id: "experiencias",
+      label: t.tabs.experiencias,
+      icon: <Sparkles size={15} />,
+    },
+    { id: "site", label: t.tabs.site, icon: <Globe size={15} /> },
+    { id: "legal", label: t.tabs.legal, icon: <FileText size={15} /> },
   ];
 
   function renderLegalEditor(key: keyof CmsContent["legal"]) {
@@ -460,7 +496,7 @@ export default function AdminPage() {
       <div className="flex flex-col gap-5">
         <div className={cardCls}>
           <div className="flex flex-col gap-1.5">
-            <label className={labelCls}>Título de la página</label>
+            <label className={labelCls}>{t.legal.pageTitle}</label>
             <input
               type="text"
               value={page.title}
@@ -482,7 +518,7 @@ export default function AdminPage() {
           <div key={sec.id} className={cardCls}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[12px] font-bold text-(--accent-green)">
-                Bloque #{idx + 1}
+                {t.legal.block} #{idx + 1}
               </span>
               <button
                 type="button"
@@ -502,11 +538,11 @@ export default function AdminPage() {
                 }
                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[12px] text-red-400 hover:bg-red-500/10"
               >
-                <Trash2 size={14} /> Eliminar
+                <Trash2 size={14} /> {t.legal.delete}
               </button>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={labelCls}>Encabezado (opcional)</label>
+              <label className={labelCls}>{t.legal.headingOptional}</label>
               <input
                 type="text"
                 value={sec.heading || ""}
@@ -528,7 +564,7 @@ export default function AdminPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={labelCls}>Contenido</label>
+              <label className={labelCls}>{t.legal.body}</label>
               <textarea
                 rows={4}
                 value={sec.body}
@@ -565,7 +601,7 @@ export default function AdminPage() {
                     ...prev.legal[key].sections,
                     {
                       id: `sec-${Date.now()}`,
-                      heading: "Nueva sección",
+                      heading: t.legal.newSection,
                       body: "",
                     },
                   ],
@@ -575,7 +611,7 @@ export default function AdminPage() {
           }
           className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/25 px-4 py-2.5 text-[13px] text-white/80 hover:border-(--accent-green) hover:text-(--accent-green)"
         >
-          <Plus size={16} /> Añadir bloque legal
+          <Plus size={16} /> {t.legal.addBlock}
         </button>
       </div>
     );
@@ -584,56 +620,69 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-[#050505] text-white">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-white/12 bg-black/95 px-4 py-3.5 backdrop-blur-md md:px-8">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#080808]/95 px-4 py-3 backdrop-blur-md md:px-8">
         <div className="flex items-center gap-3">
-          <span className="text-[15px] font-bold uppercase tracking-widest">
-            Kosmo Key <span className="text-(--accent-green)">CMS</span>
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="inline-block size-2.5 rounded-full bg-(--accent-green) shadow-[0_0_10px_var(--accent-green)]" />
+            <span className="text-[14px] font-bold uppercase tracking-[0.16em] md:text-[15px]">
+              Kosmo Key <span className="text-(--accent-green)">Admin</span>
+            </span>
+          </div>
           {adminEmail && (
-            <span className="hidden rounded-full border border-white/15 px-3 py-0.5 text-[11px] text-white/60 sm:inline-block">
+            <span className="hidden rounded-full border border-white/12 bg-white/[0.03] px-3 py-0.5 text-[11px] text-white/55 sm:inline-block">
               {adminEmail}
             </span>
           )}
+          {dirty &&
+            activeTab !== "inbox" &&
+            activeTab !== "payments" &&
+            activeTab !== "courses" && (
+              <span className="hidden rounded-full bg-yellow-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-yellow-300 ring-1 ring-yellow-400/35 md:inline-block">
+                {t.unsavedBadge}
+              </span>
+            )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <LanguageToggle lang={lang} onChange={handleChangeLang} />
+
           <a
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 text-[12px] text-white/85 transition hover:border-white/50 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.03] px-3.5 py-2 text-[12px] text-white/85 transition hover:border-white/40 hover:text-white"
           >
-            Ver sitio <ExternalLink size={13} />
+            {t.viewSite} <ExternalLink size={12} />
           </a>
 
           {activeTab !== "inbox" &&
             activeTab !== "payments" &&
             activeTab !== "courses" && (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSave}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-[12px] font-bold uppercase transition disabled:opacity-50 ${
-                dirty
-                  ? "bg-(--accent-green) text-black hover:opacity-90"
-                  : "border border-(--accent-green)/60 bg-(--accent-green)/15 text-(--accent-green)"
-              }`}
-            >
-              <Save size={14} />
-              {saving
-                ? "Guardando..."
-                : dirty
-                  ? "Guardar cambios *"
-                  : "Guardado"}
-            </button>
-          )}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-[12px] font-bold uppercase transition disabled:opacity-50 ${
+                  dirty
+                    ? "bg-(--accent-green) text-black shadow-md shadow-(--accent-green)/20 hover:opacity-90"
+                    : "border border-(--accent-green)/45 bg-(--accent-green)/10 text-(--accent-green)"
+                }`}
+              >
+                <Save size={13} />
+                {saving
+                  ? t.saving
+                  : dirty
+                    ? `${t.saveChanges} *`
+                    : t.saved}
+              </button>
+            )}
 
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-2 text-[12px] text-white/70 transition hover:border-red-400/50 hover:text-red-300"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/12 px-3 py-2 text-[12px] text-white/65 transition hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-300"
           >
-            <LogOut size={13} /> Salir
+            <LogOut size={13} /> {t.signOut}
           </button>
         </div>
       </header>
@@ -651,32 +700,67 @@ export default function AdminPage() {
         </div>
       )}
 
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[240px_1fr] lg:px-8">
-        {/* Sidebar */}
-        <aside className="flex flex-row gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-[13px] transition ${
-                  active
-                    ? "bg-(--accent-green)/15 font-bold text-(--accent-green) ring-1 ring-(--accent-green)/40"
-                    : "text-white/75 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+      <div className="mx-auto grid max-w-[1480px] grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[248px_1fr] lg:px-8">
+        {/* Grouped Sticky Sidebar */}
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-[76px] lg:self-start">
+          <div className="flex flex-row gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#0a0a0a] p-2 lg:flex-col lg:overflow-visible lg:p-3">
+            <span className="hidden px-2.5 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/40 lg:block">
+              {t.groupPlatform}
+            </span>
+            {platformTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex shrink-0 cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] transition ${
+                    active
+                      ? "bg-(--accent-green)/15 font-bold text-(--accent-green) ring-1 ring-(--accent-green)/40"
+                      : "text-white/75 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                  </span>
+                  {tab.badge !== undefined && (
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/80">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            <div className="my-2 hidden border-t border-white/10 lg:block" />
+            <span className="hidden px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/40 lg:block">
+              {t.groupCms}
+            </span>
+            {cmsTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition ${
+                    active
+                      ? "bg-(--accent-green)/15 font-bold text-(--accent-green) ring-1 ring-(--accent-green)/40"
+                      : "text-white/70 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </aside>
 
         {/* Main Editor Area */}
         <main className="flex min-w-0 flex-col gap-6 pb-20">
-          {/* 0. INGRESOS Y PAGOS (STRIPE ANALYTICS) */}
+          {/* 0. REVENUE & PAYMENTS (STRIPE ANALYTICS) */}
           {activeTab === "payments" && (() => {
             const rev = overview?.revenue;
             const maxMonthly = Math.max(
@@ -688,17 +772,17 @@ export default function AdminPage() {
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-[20px] font-bold uppercase">
-                      Ingresos y Pagos Procesados
+                    <h2 className="text-[20px] font-bold uppercase md:text-[22px]">
+                      {t.payments.title}
                     </h2>
                     {rev?.syncedAt && (
-                      <p className="mt-0.5 text-[12px] text-white/55">
-                        Sincronizado con Stripe ·{" "}
-                        {new Date(rev.syncedAt).toLocaleString("es-ES")}
+                      <p className="font-redhat mt-0.5 text-[12px] text-white/55">
+                        {t.payments.syncedWithStripe} ·{" "}
+                        {formatDate(rev.syncedAt, lang, true)}
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5">
                     {rev && (
                       <span
                         className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
@@ -708,30 +792,31 @@ export default function AdminPage() {
                         }`}
                       >
                         {rev.stripeMode === "stripe_live"
-                          ? "Stripe Live"
+                          ? t.payments.stripeLive
                           : rev.stripeMode === "stripe_test"
-                            ? "Stripe Test"
-                            : "Modo Local"}
+                            ? t.payments.stripeTest
+                            : t.payments.localMode}
                       </span>
                     )}
                     <button
                       type="button"
                       disabled={loadingOverview}
                       onClick={() => void loadOverview()}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-4 py-1.5 text-[12px] hover:bg-white/10 disabled:opacity-50"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.03] px-3.5 py-2 text-[12px] transition hover:bg-white/10 disabled:opacity-50"
                     >
                       <RefreshCw
                         size={13}
                         className={loadingOverview ? "animate-spin" : ""}
                       />
-                      Actualizar
+                      {t.payments.refresh}
                     </button>
                   </div>
                 </div>
 
                 {rev?.error && (
                   <div className="rounded-xl border border-yellow-500/40 bg-yellow-500/10 px-4 py-3 text-[12px] text-yellow-200">
-                    Aviso Stripe: {rev.error} (mostrando datos locales).
+                    {t.payments.stripeWarning}: {rev.error} (
+                    {t.payments.showingLocal}).
                   </div>
                 )}
 
@@ -739,20 +824,21 @@ export default function AdminPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <div className={cardCls}>
                     <div className="flex items-center justify-between text-white/60">
-                      <span className="text-[11px] font-bold uppercase">
-                        Ingresos Totales
+                      <span className="font-redhat text-[11px] font-bold uppercase tracking-wider">
+                        {t.payments.totalRevenue}
                       </span>
                       <TrendingUp size={16} className="text-(--accent-green)" />
                     </div>
                     <div className="text-[28px] font-bold text-(--accent-green)">
                       {rev ? formatEur(rev.totalRevenueEur) : "—"}
                     </div>
-                    <p className="text-[12px] text-white/60">
-                      Últimos 30 días:{" "}
+                    <p className="font-redhat text-[12px] text-white/55">
+                      {t.payments.last30Days}:{" "}
                       <span className="text-white">
                         {rev ? formatEur(rev.last30DaysRevenueEur) : "—"}
                       </span>
-                      {" · "}Hoy:{" "}
+                      {" · "}
+                      {t.payments.today}:{" "}
                       <span className="text-white">
                         {rev ? formatEur(rev.todayRevenueEur) : "—"}
                       </span>
@@ -761,20 +847,21 @@ export default function AdminPage() {
 
                   <div className={cardCls}>
                     <div className="flex items-center justify-between text-white/60">
-                      <span className="text-[11px] font-bold uppercase">
-                        Pagos Procesados
+                      <span className="font-redhat text-[11px] font-bold uppercase tracking-wider">
+                        {t.payments.processedPayments}
                       </span>
                       <CreditCard size={16} className="text-(--accent-green)" />
                     </div>
                     <div className="text-[28px] font-bold text-white">
                       {rev ? rev.paidCount : "—"}
                     </div>
-                    <p className="text-[12px] text-white/60">
-                      Pendientes:{" "}
+                    <p className="font-redhat text-[12px] text-white/55">
+                      {t.payments.pending}:{" "}
                       <span className="text-white">
                         {rev ? rev.pendingCount : 0}
                       </span>
-                      {" · "}Reembolsados:{" "}
+                      {" · "}
+                      {t.payments.refunded}:{" "}
                       <span className="text-white">
                         {rev ? rev.refundedCount : 0}
                       </span>
@@ -783,35 +870,36 @@ export default function AdminPage() {
 
                   <div className={cardCls}>
                     <div className="flex items-center justify-between text-white/60">
-                      <span className="text-[11px] font-bold uppercase">
-                        Ticket Medio
+                      <span className="font-redhat text-[11px] font-bold uppercase tracking-wider">
+                        {t.payments.avgTicket}
                       </span>
                       <Sparkles size={16} className="text-(--accent-green)" />
                     </div>
                     <div className="text-[28px] font-bold text-white">
                       {rev ? formatEur(rev.averageOrderEur) : "—"}
                     </div>
-                    <p className="text-[12px] text-white/60">
-                      Promedio neto por pago completado
+                    <p className="font-redhat text-[12px] text-white/55">
+                      {t.payments.avgSubtitle}
                     </p>
                   </div>
 
                   <div className={cardCls}>
                     <div className="flex items-center justify-between text-white/60">
-                      <span className="text-[11px] font-bold uppercase">
-                        Últimos 30 Días
+                      <span className="font-redhat text-[11px] font-bold uppercase tracking-wider">
+                        {t.payments.last30Days}
                       </span>
                       <Wallet size={16} className="text-(--accent-green)" />
                     </div>
                     <div className="text-[28px] font-bold text-white">
                       {rev ? formatEur(rev.last30DaysRevenueEur) : "—"}
                     </div>
-                    <p className="text-[12px] text-white/60">
-                      Hoy:{" "}
+                    <p className="font-redhat text-[12px] text-white/55">
+                      {t.payments.today}:{" "}
                       <span className="text-white">
                         {rev ? formatEur(rev.todayRevenueEur) : "—"}
                       </span>
-                      {" · "}Solo ventas web
+                      {" · "}
+                      {t.payments.webSalesOnly}
                     </p>
                   </div>
                 </div>
@@ -820,14 +908,17 @@ export default function AdminPage() {
                 <div className={cardCls}>
                   <div className="flex items-center justify-between">
                     <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                      Evolución de Ingresos (Últimos 6 meses)
+                      {t.payments.monthlyChartTitle}
                     </h3>
                   </div>
                   <div className="grid h-48 grid-cols-6 items-end gap-3 pt-6">
                     {(rev?.monthlyRevenue || []).map((m) => {
                       const heightPct =
                         m.revenueEur > 0
-                          ? Math.max(10, Math.round((m.revenueEur / maxMonthly) * 100))
+                          ? Math.max(
+                              10,
+                              Math.round((m.revenueEur / maxMonthly) * 100)
+                            )
                           : 4;
                       return (
                         <div
@@ -852,7 +943,10 @@ export default function AdminPage() {
                               {m.label}
                             </div>
                             <div className="text-[10px] text-white/40">
-                              {m.count} {m.count === 1 ? "pago" : "pagos"}
+                              {m.count}{" "}
+                              {m.count === 1
+                                ? t.payments.paymentSingular
+                                : t.payments.paymentPlural}
                             </div>
                           </div>
                         </div>
@@ -865,7 +959,8 @@ export default function AdminPage() {
                 <div className={cardCls}>
                   <div className="flex items-center justify-between">
                     <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                      Últimos Pagos Procesados ({rev?.recentPayments.length ?? 0})
+                      {t.payments.recentPaymentsTitle} (
+                      {rev?.recentPayments.length ?? 0})
                     </h3>
                   </div>
 
@@ -874,12 +969,20 @@ export default function AdminPage() {
                       <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
                         <thead>
                           <tr className="border-b border-white/10 text-[11px] uppercase text-white/50">
-                            <th className="py-2.5 pr-4">Fecha</th>
-                            <th className="py-2.5 pr-4">Cliente</th>
-                            <th className="py-2.5 pr-4">Concepto / Pedido</th>
-                            <th className="py-2.5 pr-4">Importe</th>
-                            <th className="py-2.5 pr-4">Estado</th>
-                            <th className="py-2.5 text-right">Recibo</th>
+                            <th className="py-2.5 pr-4">{t.payments.colDate}</th>
+                            <th className="py-2.5 pr-4">
+                              {t.payments.colCustomer}
+                            </th>
+                            <th className="py-2.5 pr-4">{t.payments.colItem}</th>
+                            <th className="py-2.5 pr-4">
+                              {t.payments.colAmount}
+                            </th>
+                            <th className="py-2.5 pr-4">
+                              {t.payments.colStatus}
+                            </th>
+                            <th className="py-2.5 text-right">
+                              {t.payments.colReceipt}
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -889,18 +992,11 @@ export default function AdminPage() {
                               className="border-b border-white/5 hover:bg-white/[0.02]"
                             >
                               <td className="py-3 pr-4 whitespace-nowrap text-white/70">
-                                {new Date(pay.createdAt).toLocaleDateString(
-                                  "es-ES",
-                                  {
-                                    day: "2-digit",
-                                    month: "short",
-                                    year: "numeric",
-                                  }
-                                )}
+                                {formatDate(pay.createdAt, lang)}
                               </td>
                               <td className="py-3 pr-4">
                                 <div className="font-bold text-white">
-                                  {pay.customerName || "Cliente Stripe"}
+                                  {pay.customerName || t.payments.stripeCustomer}
                                 </div>
                                 <div className="text-[12px] text-white/55">
                                   {pay.customerEmail || "—"}
@@ -920,7 +1016,8 @@ export default function AdminPage() {
                                 {formatEur(pay.amountEur)}
                                 {pay.refundedEur > 0 && (
                                   <div className="text-[11px] font-normal text-red-300">
-                                    -{formatEur(pay.refundedEur)} reemb.
+                                    -{formatEur(pay.refundedEur)}{" "}
+                                    {t.payments.refundedShort}
                                   </div>
                                 )}
                               </td>
@@ -935,14 +1032,14 @@ export default function AdminPage() {
                                   }`}
                                 >
                                   {pay.status === "PAID"
-                                    ? "Pagado"
+                                    ? t.payments.statusPaid
                                     : pay.status === "PENDING"
-                                      ? "Pendiente"
+                                      ? t.payments.statusPending
                                       : pay.status === "REFUNDED"
-                                        ? "Reembolsado"
+                                        ? t.payments.statusRefunded
                                         : pay.status === "PARTIALLY_REFUNDED"
-                                          ? "Reemb. parcial"
-                                          : "Fallido"}
+                                          ? t.payments.statusPartialRefund
+                                          : t.payments.statusFailed}
                                 </span>
                               </td>
                               <td className="py-3 text-right whitespace-nowrap">
@@ -953,7 +1050,8 @@ export default function AdminPage() {
                                     rel="noopener noreferrer"
                                     className="inline-flex items-center gap-1 text-[12px] text-(--accent-green) hover:underline"
                                   >
-                                    Ver recibo <ExternalLink size={12} />
+                                    {t.payments.viewReceipt}{" "}
+                                    <ExternalLink size={12} />
                                   </a>
                                 ) : (
                                   <span className="text-[12px] text-white/35">
@@ -967,10 +1065,10 @@ export default function AdminPage() {
                       </table>
                     </div>
                   ) : (
-                    <p className="py-4 text-[13px] text-white/50">
+                    <p className="font-redhat py-4 text-[13px] text-white/50">
                       {loadingOverview
-                        ? "Cargando pagos desde Stripe..."
-                        : "Aún no hay pagos procesados desde los productos/programas de esta web."}
+                        ? t.payments.loadingPayments
+                        : t.payments.noPayments}
                     </p>
                   )}
                 </div>
@@ -978,9 +1076,9 @@ export default function AdminPage() {
             );
           })()}
 
-          {/* 0B. CURSOS (LMS EDITOR) */}
+          {/* 0B. COURSES (LMS EDITOR) */}
           {activeTab === "courses" && (
-            <CoursesAdminTab token={token} onNotify={showToast} />
+            <CoursesAdminTab token={token} lang={lang} onNotify={showToast} />
           )}
 
           {/* 1. HOME */}
@@ -988,14 +1086,14 @@ export default function AdminPage() {
             <>
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Página de Inicio (Home)
+                  {t.cms.homeTitle}
                 </h2>
                 <button
                   type="button"
                   onClick={() => handleResetSection("home")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                 >
-                  <RotateCcw size={13} /> Restaurar inicio
+                  <RotateCcw size={13} /> {t.cms.restoreSection}
                 </button>
               </div>
 
@@ -1351,7 +1449,7 @@ export default function AdminPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Equipo — La Familia Kosmo ({draft.team.length})
+                  {t.cms.teamTitle} ({draft.team.length})
                 </h2>
                 <div className="flex items-center gap-3">
                   <button
@@ -1359,7 +1457,7 @@ export default function AdminPage() {
                     onClick={() => handleResetSection("team")}
                     className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                   >
-                    <RotateCcw size={13} /> Restaurar
+                    <RotateCcw size={13} /> {t.cms.restoreSection}
                   </button>
                   <button
                     type="button"
@@ -1552,7 +1650,7 @@ export default function AdminPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Servicios ({draft.servicios.items.length})
+                  {t.cms.serviciosTitle} ({draft.servicios.items.length})
                 </h2>
                 <div className="flex items-center gap-3">
                   <button
@@ -1560,7 +1658,7 @@ export default function AdminPage() {
                     onClick={() => handleResetSection("servicios")}
                     className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                   >
-                    <RotateCcw size={13} /> Restaurar
+                    <RotateCcw size={13} /> {t.cms.restoreSection}
                   </button>
                   <button
                     type="button"
@@ -1864,7 +1962,7 @@ export default function AdminPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Terapias ({draft.terapias.items.length})
+                  {t.cms.terapiasTitle} ({draft.terapias.items.length})
                 </h2>
                 <div className="flex items-center gap-3">
                   <button
@@ -1872,7 +1970,7 @@ export default function AdminPage() {
                     onClick={() => handleResetSection("terapias")}
                     className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                   >
-                    <RotateCcw size={13} /> Restaurar
+                    <RotateCcw size={13} /> {t.cms.restoreSection}
                   </button>
                   <button
                     type="button"
@@ -2167,7 +2265,7 @@ export default function AdminPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Programas y Cursos ({draft.programas.items.length})
+                  {t.cms.programasTitle} ({draft.programas.items.length})
                 </h2>
                 <div className="flex items-center gap-3">
                   <button
@@ -2175,7 +2273,7 @@ export default function AdminPage() {
                     onClick={() => handleResetSection("programas")}
                     className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                   >
-                    <RotateCcw size={13} /> Restaurar
+                    <RotateCcw size={13} /> {t.cms.restoreSection}
                   </button>
                   <button
                     type="button"
@@ -2594,7 +2692,7 @@ export default function AdminPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Productos / Kits ({draft.productos.items.length})
+                  {t.cms.productosTitle} ({draft.productos.items.length})
                 </h2>
                 <div className="flex items-center gap-3">
                   <button
@@ -2602,7 +2700,7 @@ export default function AdminPage() {
                     onClick={() => handleResetSection("productos")}
                     className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                   >
-                    <RotateCcw size={13} /> Restaurar
+                    <RotateCcw size={13} /> {t.cms.restoreSection}
                   </button>
                   <button
                     type="button"
@@ -2994,14 +3092,14 @@ export default function AdminPage() {
             <>
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Página de Experiencias
+                  {t.cms.experienciasTitle}
                 </h2>
                 <button
                   type="button"
                   onClick={() => handleResetSection("experiencias")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                 >
-                  <RotateCcw size={13} /> Restaurar
+                  <RotateCcw size={13} /> {t.cms.restoreSection}
                 </button>
               </div>
               <div className={cardCls}>
@@ -3097,14 +3195,14 @@ export default function AdminPage() {
             <>
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Cabecera, Menú y Pie de Página
+                  {t.cms.siteTitle}
                 </h2>
                 <button
                   type="button"
                   onClick={() => handleResetSection("site")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                 >
-                  <RotateCcw size={13} /> Restaurar
+                  <RotateCcw size={13} /> {t.cms.restoreSection}
                 </button>
               </div>
               <div className={cardCls}>
@@ -3232,33 +3330,33 @@ export default function AdminPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Páginas Legales
+                  {t.legal.title}
                 </h2>
                 <button
                   type="button"
                   onClick={() => handleResetSection("legal")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-white/60 hover:text-white"
                 >
-                  <RotateCcw size={13} /> Restaurar legales
+                  <RotateCcw size={13} /> {t.legal.restore}
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    ["avisoLegal", "Aviso Legal"],
-                    ["politicaPrivacidad", "Privacidad"],
-                    ["terminosCondiciones", "Términos"],
-                    ["politicaCookies", "Cookies"],
+                    ["avisoLegal", t.legal.tabs.avisoLegal],
+                    ["politicaPrivacidad", t.legal.tabs.politicaPrivacidad],
+                    ["terminosCondiciones", t.legal.tabs.terminosCondiciones],
+                    ["politicaCookies", t.legal.tabs.politicaCookies],
                   ] as const
                 ).map(([k, lbl]) => (
                   <button
                     key={k}
                     type="button"
                     onClick={() => setLegalSubTab(k)}
-                    className={`cursor-pointer rounded-full px-4 py-1.5 text-[12px] ${
+                    className={`cursor-pointer rounded-xl px-4 py-1.5 text-[12px] transition ${
                       legalSubTab === k
                         ? "bg-(--accent-green) font-bold text-black"
-                        : "border border-white/15 text-white/75 hover:text-white"
+                        : "border border-white/12 text-white/75 hover:text-white"
                     }`}
                   >
                     {lbl}
@@ -3274,14 +3372,18 @@ export default function AdminPage() {
             <>
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-bold uppercase">
-                  Mensajes, Leads y Correo
+                  {t.inbox.title}
                 </h2>
                 <button
                   type="button"
                   onClick={() => void loadOverview()}
-                  className="cursor-pointer rounded-lg border border-white/20 px-3 py-1.5 text-[12px] hover:bg-white/10"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.03] px-3.5 py-2 text-[12px] transition hover:bg-white/10"
                 >
-                  Actualizar
+                  <RefreshCw
+                    size={13}
+                    className={loadingOverview ? "animate-spin" : ""}
+                  />
+                  {t.inbox.refresh}
                 </button>
               </div>
 
@@ -3289,11 +3391,11 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="flex items-center gap-2 text-[14px] font-bold uppercase text-(--accent-green)">
-                      <Mail size={16} /> Estado Correo (Hostinger Mail API)
+                      <Mail size={16} /> {t.inbox.mailStatus}
                     </h3>
                     {overview?.smtp ? (
-                      <p className="mt-1 text-[13px] text-white/75">
-                        {overview.smtp.user || "(sin usuario)"} ·{" "}
+                      <p className="font-redhat mt-1 text-[13px] text-white/75">
+                        {overview.smtp.user || t.inbox.noUser} ·{" "}
                         {overview.smtp.host}:{overview.smtp.port} —{" "}
                         <span
                           className={
@@ -3303,13 +3405,13 @@ export default function AdminPage() {
                           }
                         >
                           {overview.smtp.connected
-                            ? "Conectado ✓"
-                            : overview.smtp.error || "Desconectado"}
+                            ? t.inbox.connected
+                            : overview.smtp.error || t.inbox.disconnected}
                         </span>
                       </p>
                     ) : (
-                      <p className="mt-1 text-[13px] text-white/50">
-                        {loadingOverview ? "Comprobando SMTP..." : ""}
+                      <p className="font-redhat mt-1 text-[13px] text-white/50">
+                        {loadingOverview ? t.inbox.checkingSmtp : ""}
                       </p>
                     )}
                   </div>
@@ -3324,38 +3426,41 @@ export default function AdminPage() {
                     required
                     value={testEmailTo}
                     onChange={(e) => setTestEmailTo(e.target.value)}
-                    placeholder="destinatario@ejemplo.com"
+                    placeholder={t.inbox.sendTestPlaceholder}
                     className={inputCls}
                   />
                   <button
                     type="submit"
                     disabled={sendingTestEmail}
-                    className="shrink-0 cursor-pointer rounded-lg bg-(--accent-green) px-5 py-2 text-[12px] font-bold uppercase text-black disabled:opacity-50"
+                    className="shrink-0 cursor-pointer rounded-xl bg-(--accent-green) px-5 py-2.5 text-[12px] font-bold uppercase text-black transition hover:opacity-90 disabled:opacity-50"
                   >
-                    {sendingTestEmail ? "Enviando..." : "Enviar correo de prueba"}
+                    {sendingTestEmail ? t.inbox.sending : t.inbox.sendTestBtn}
                   </button>
                 </form>
               </div>
 
               <div className={cardCls}>
                 <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                  Pedidos Stripe ({overview?.orders.length ?? 0})
+                  {t.inbox.stripeOrders} ({overview?.orders.length ?? 0})
                 </h3>
                 {overview && overview.orders.length > 0 ? (
                   <div className="flex flex-col gap-2">
                     {overview.orders.map((ord) => (
                       <div
                         key={ord.orderId}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/60 p-3 text-[13px]"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/60 p-3.5 text-[13px]"
                       >
                         <div>
                           <span className="font-bold">{ord.orderId}</span> ·{" "}
-                          {ord.customerEmail || "Sin email"} (
-                          {ord.items.map((i) => `${i.quantity}× ${i.title}`).join(", ")})
+                          {ord.customerEmail || t.inbox.noEmail} (
+                          {ord.items
+                            .map((i) => `${i.quantity}× ${i.title}`)
+                            .join(", ")}
+                          )
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="font-bold text-(--accent-green)">
-                            {ord.totalEur}€
+                            {formatEur(ord.totalEur)}
                           </span>
                           <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] uppercase">
                             {ord.status}
@@ -3365,8 +3470,8 @@ export default function AdminPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[13px] text-white/50">
-                    Aún no hay pedidos registrados.
+                  <p className="font-redhat text-[13px] text-white/50">
+                    {t.inbox.noOrders}
                   </p>
                 )}
               </div>
@@ -3374,7 +3479,8 @@ export default function AdminPage() {
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className={cardCls}>
                   <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                    Newsletter ({overview?.submissions.newsletter.length ?? 0})
+                    {t.inbox.newsletter} (
+                    {overview?.submissions.newsletter.length ?? 0})
                   </h3>
                   {overview && overview.submissions.newsletter.length > 0 ? (
                     <ul className="flex flex-col gap-1.5 text-[13px]">
@@ -3385,21 +3491,21 @@ export default function AdminPage() {
                         >
                           <span>{item.email}</span>
                           <span className="text-[11px] text-white/40">
-                            {new Date(item.createdAt).toLocaleDateString("es-ES")}
+                            {formatDate(item.createdAt, lang)}
                           </span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-[13px] text-white/50">
-                      Sin suscriptores todavía.
+                    <p className="font-redhat text-[13px] text-white/50">
+                      {t.inbox.noSubscribers}
                     </p>
                   )}
                 </div>
 
                 <div className={cardCls}>
                   <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                    Lista de espera Experiencias (
+                    {t.inbox.waitlist} (
                     {overview?.submissions.waitlist.length ?? 0})
                   </h3>
                   {overview && overview.submissions.waitlist.length > 0 ? (
@@ -3411,14 +3517,14 @@ export default function AdminPage() {
                         >
                           <span>{item.email}</span>
                           <span className="text-[11px] text-white/40">
-                            {new Date(item.createdAt).toLocaleDateString("es-ES")}
+                            {formatDate(item.createdAt, lang)}
                           </span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-[13px] text-white/50">
-                      Sin registros todavía.
+                    <p className="font-redhat text-[13px] text-white/50">
+                      {t.inbox.noWaitlist}
                     </p>
                   )}
                 </div>
@@ -3426,7 +3532,7 @@ export default function AdminPage() {
 
               <div className={cardCls}>
                 <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                  Consultas de Servicios (
+                  {t.inbox.inquiries} (
                   {overview?.submissions.inquiries.length ?? 0})
                 </h3>
                 {overview && overview.submissions.inquiries.length > 0 ? (
@@ -3434,7 +3540,7 @@ export default function AdminPage() {
                     {overview.submissions.inquiries.map((inq) => (
                       <div
                         key={inq.id}
-                        className="rounded-xl border border-white/10 bg-black/60 p-3 text-[13px]"
+                        className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-[13px]"
                       >
                         <div className="flex flex-wrap justify-between gap-2">
                           <span className="font-bold">
@@ -3445,14 +3551,16 @@ export default function AdminPage() {
                           </span>
                         </div>
                         {inq.message && (
-                          <p className="mt-1.5 text-white/75">{inq.message}</p>
+                          <p className="font-redhat mt-1.5 text-white/75">
+                            {inq.message}
+                          </p>
                         )}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[13px] text-white/50">
-                    Sin consultas registradas todavía.
+                  <p className="font-redhat text-[13px] text-white/50">
+                    {t.inbox.noInquiries}
                   </p>
                 )}
               </div>

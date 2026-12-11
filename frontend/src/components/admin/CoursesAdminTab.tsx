@@ -3,6 +3,10 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Columns2,
   Download,
   ExternalLink,
   Eye,
@@ -10,8 +14,11 @@ import {
   Film,
   HelpCircle,
   ListChecks,
+  Pencil,
   Plus,
   Save,
+  Search,
+  Settings2,
   Trash2,
   Upload,
   UserPlus,
@@ -19,6 +26,7 @@ import {
 } from "lucide-react";
 import ImageField from "./ImageField";
 import MarkdownContent from "../lms/MarkdownContent";
+import { COURSES_ADMIN_TEXT, type UiLang } from "../../i18n/uiLang";
 import type {
   EnrollmentWithProgress,
   LmsCourse,
@@ -28,19 +36,22 @@ import type {
 
 interface CoursesAdminTabProps {
   token: string;
+  lang: UiLang;
   onNotify: (type: "ok" | "err", msg: string) => void;
 }
 
 type LessonEditorTab = "video" | "text" | "checklist" | "quiz";
 type CourseWorkspaceTab = "curriculum" | "students" | "settings";
+type MarkdownViewMode = "edit" | "split" | "preview";
 
 const inputCls =
-  "w-full rounded-lg border border-white/15 bg-black px-3 py-2 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-(--accent-green)";
+  "w-full rounded-xl border border-white/12 bg-black/90 px-3.5 py-2.5 text-[13px] text-white outline-none transition placeholder:text-white/35 focus:border-(--accent-green) focus:ring-2 focus:ring-(--accent-green)/15";
 const textareaCls =
-  "w-full rounded-lg border border-white/15 bg-black px-3 py-2 text-[13px] leading-relaxed text-white outline-none placeholder:text-white/35 focus:border-(--accent-green)";
-const labelCls = "text-[11px] font-bold uppercase text-white/65";
+  "w-full rounded-xl border border-white/12 bg-black/90 px-3.5 py-2.5 text-[13px] leading-relaxed text-white outline-none transition placeholder:text-white/35 focus:border-(--accent-green) focus:ring-2 focus:ring-(--accent-green)/15";
+const labelCls =
+  "font-redhat text-[11px] font-bold uppercase tracking-wider text-white/60";
 const cardCls =
-  "rounded-2xl border border-white/12 bg-[#0d0d0d] p-5 flex flex-col gap-4";
+  "rounded-2xl border border-white/10 bg-gradient-to-b from-[#121212] to-[#0b0b0b] p-5 md:p-6 shadow-lg shadow-black/40 flex flex-col gap-4";
 
 function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
   const target = index + direction;
@@ -53,8 +64,11 @@ function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
 
 export default function CoursesAdminTab({
   token,
+  lang,
   onNotify,
 }: CoursesAdminTabProps) {
+  const t = COURSES_ADMIN_TEXT[lang];
+
   const [courses, setCourses] = useState<LmsCourse[]>([]);
   const [activeSlug, setActiveSlug] = useState<string>("");
   const [courseDraft, setCourseDraft] = useState<LmsCourse | null>(null);
@@ -66,8 +80,12 @@ export default function CoursesAdminTab({
     useState<CourseWorkspaceTab>("curriculum");
   const [selectedModuleId, setSelectedModuleId] = useState<string>("");
   const [selectedLessonId, setSelectedLessonId] = useState<string>("");
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [lessonFilter, setLessonFilter] = useState("");
   const [lessonTab, setLessonTab] = useState<LessonEditorTab>("video");
-  const [previewMarkdown, setPreviewMarkdown] = useState(false);
+  const [markdownMode, setMarkdownMode] = useState<MarkdownViewMode>("edit");
 
   // Enrollments state
   const [enrollments, setEnrollments] = useState<EnrollmentWithProgress[]>([]);
@@ -88,7 +106,7 @@ export default function CoursesAdminTab({
       const res = await fetch("/api/admin/lms/courses", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("No se pudieron cargar los cursos.");
+      if (!res.ok) throw new Error(t.toasts.loadErr);
       const data = await res.json();
       const list: LmsCourse[] = data.courses || [];
       setCourses(list);
@@ -96,18 +114,19 @@ export default function CoursesAdminTab({
         const first = list[0];
         setActiveSlug(first.slug);
         setCourseDraft(first);
-        setSelectedModuleId(first.modules[0]?.id || "");
-        setSelectedLessonId(first.modules[0]?.lessons[0]?.id || "");
+        const firstMod = first.modules[0];
+        if (firstMod) {
+          setSelectedModuleId(firstMod.id);
+          setSelectedLessonId(firstMod.lessons[0]?.id || "");
+          setExpandedModules({ [firstMod.id]: true });
+        }
       }
     } catch (err) {
-      onNotify(
-        "err",
-        err instanceof Error ? err.message : "Error cargando cursos."
-      );
+      onNotify("err", err instanceof Error ? err.message : t.toasts.loadErr);
     } finally {
       setLoading(false);
     }
-  }, [token, activeSlug, onNotify]);
+  }, [token, activeSlug, onNotify, t.toasts.loadErr]);
 
   const loadCourseDetails = useCallback(
     async (slug: string) => {
@@ -125,6 +144,9 @@ export default function CoursesAdminTab({
         const firstMod = data.course?.modules?.[0];
         setSelectedModuleId(firstMod?.id || "");
         setSelectedLessonId(firstMod?.lessons?.[0]?.id || "");
+        if (firstMod) {
+          setExpandedModules({ [firstMod.id]: true });
+        }
       } catch {
         // Ignore transient network errors
       }
@@ -180,7 +202,7 @@ export default function CoursesAdminTab({
         body: JSON.stringify(courseDraft),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error al guardar el curso.");
+      if (!res.ok) throw new Error(data?.error || t.toasts.saveErr);
       setCourseDraft(data.course);
       setDirty(false);
       setCourses((prev) => {
@@ -189,43 +211,50 @@ export default function CoursesAdminTab({
           ? prev.map((c, i) => (i === idx ? data.course : c))
           : [...prev, data.course];
       });
-      onNotify("ok", `Curso "${data.course.title}" guardado y publicado.`);
+      onNotify("ok", t.toasts.saveOk(data.course.title));
     } catch (err) {
-      onNotify("err", err instanceof Error ? err.message : "Error al guardar.");
+      onNotify("err", err instanceof Error ? err.message : t.toasts.saveErr);
     } finally {
       setSaving(false);
     }
   }
 
   function handleCreateCourse() {
-    const slug = `nuevo-curso-${Date.now().toString(36)}`;
+    const slug = `course-${Date.now().toString(36)}`;
     const now = new Date().toISOString();
+    const isEn = lang === "en";
     const fresh: LmsCourse = {
       slug,
-      title: "Nuevo curso self-paced",
-      subtitle: "Con Viktor Ihnatiev",
+      title: isEn ? "New self-paced course" : "Nuevo curso self-paced",
+      subtitle: isEn ? "By Viktor Ihnatiev" : "Con Viktor Ihnatiev",
       instructorName: "Viktor Ihnatiev",
-      language: "es",
+      language: lang,
       priceEur: 149,
       priceDisplay: "149 €",
       passMarkPercent: 70,
       coverImage: "",
-      overviewMarkdown: "# Nuevo curso\n\nDescripción general del curso.",
+      overviewMarkdown: isEn
+        ? "# New course\n\nWrite your course overview here."
+        : "# Nuevo curso\n\nDescripción general del curso.",
       published: false,
       modules: [
         {
           id: `mod-${Date.now()}`,
           number: 1,
-          slug: "modulo-1",
-          title: "Primer módulo",
-          goalMarkdown: "Objetivo del primer módulo.",
+          slug: "module-1",
+          title: isEn ? "First module" : "Primer módulo",
+          goalMarkdown: isEn
+            ? "Goal for the first module."
+            : "Objetivo del primer módulo.",
           lessons: [
             {
               id: "1.1",
               order: 1,
-              title: "Primera lección",
-              slug: "primera-leccion",
-              summary: "Resumen de la primera lección.",
+              title: isEn ? "First lesson" : "Primera lección",
+              slug: "first-lesson",
+              summary: isEn
+                ? "One-line summary of the first lesson."
+                : "Resumen de la primera lección.",
               videoMinutes: 5,
               videoUrl: null,
               downloads: [],
@@ -236,16 +265,27 @@ export default function CoursesAdminTab({
                   id: `sc-1.1-1`,
                   number: 1,
                   name: "Intro",
-                  show: "Instructor en cámara",
-                  say: "Bienvenidos a esta primera lección.",
+                  show: isEn ? "Instructor on camera" : "Instructor en cámara",
+                  say: isEn
+                    ? "Welcome to this first lesson."
+                    : "Bienvenidos a esta primera lección.",
                 },
               ],
-              lessonMarkdown: "Escribe aquí el contenido de la lección en Markdown.",
+              lessonMarkdown: isEn
+                ? "Write your lesson content in Markdown here."
+                : "Escribe aquí el contenido de la lección en Markdown.",
               checklistGroups: [
                 {
                   id: `cg-1.1-0`,
                   title: null,
-                  items: [{ id: `chk-1.1-0-0`, text: "He completado la primera tarea." }],
+                  items: [
+                    {
+                      id: `chk-1.1-0-0`,
+                      text: isEn
+                        ? "Completed the first task."
+                        : "He completado la primera tarea.",
+                    },
+                  ],
                 },
               ],
               quiz: [],
@@ -262,8 +302,9 @@ export default function CoursesAdminTab({
     setCourseDraft(fresh);
     setSelectedModuleId(fresh.modules[0].id);
     setSelectedLessonId(fresh.modules[0].lessons[0].id);
+    setExpandedModules({ [fresh.modules[0].id]: true });
     setDirty(true);
-    onNotify("ok", "Borrador creado. Pulsa Guardar curso para publicarlo.");
+    onNotify("ok", t.toasts.draftCreated);
   }
 
   async function handleImportJson(e: React.ChangeEvent<HTMLInputElement>) {
@@ -281,7 +322,7 @@ export default function CoursesAdminTab({
         body: JSON.stringify(parsed),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error al importar JSON.");
+      if (!res.ok) throw new Error(data?.error || t.toasts.importErr);
       await loadCourses();
       setActiveSlug(data.course.slug);
       setCourseDraft(data.course);
@@ -289,7 +330,7 @@ export default function CoursesAdminTab({
     } catch (err) {
       onNotify(
         "err",
-        err instanceof Error ? err.message : "Archivo JSON inválido."
+        err instanceof Error ? err.message : t.toasts.invalidJson
       );
     } finally {
       if (jsonImportRef.current) jsonImportRef.current.value = "";
@@ -303,7 +344,7 @@ export default function CoursesAdminTab({
         `/api/admin/lms/courses/${encodeURIComponent(courseDraft.slug)}/export-md`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      if (!res.ok) throw new Error("Error al exportar Markdown.");
+      if (!res.ok) throw new Error(t.toasts.exportErr);
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -312,7 +353,7 @@ export default function CoursesAdminTab({
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      onNotify("err", err instanceof Error ? err.message : "Error al exportar.");
+      onNotify("err", err instanceof Error ? err.message : t.toasts.exportErr);
     }
   }
 
@@ -336,12 +377,12 @@ export default function CoursesAdminTab({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "No se pudo matricular.");
+      if (!res.ok) throw new Error(data?.error || t.toasts.enrollErr);
       setEnrollments(data.enrollments || []);
       setNewStudentEmail("");
-      onNotify("ok", `Acceso concedido a ${data.enrollment.email}.`);
+      onNotify("ok", t.toasts.enrollOk(data.enrollment.email));
     } catch (err) {
-      onNotify("err", err instanceof Error ? err.message : "Error.");
+      onNotify("err", err instanceof Error ? err.message : t.toasts.enrollErr);
     } finally {
       setEnrolling(false);
     }
@@ -349,7 +390,7 @@ export default function CoursesAdminTab({
 
   async function handleRevokeStudent(email: string) {
     if (!courseDraft) return;
-    if (!window.confirm(`¿Revocar acceso al curso para ${email}?`)) return;
+    if (!window.confirm(t.revokeConfirm(email))) return;
     const res = await fetch(
       `/api/admin/lms/courses/${encodeURIComponent(courseDraft.slug)}/revoke`,
       {
@@ -364,7 +405,7 @@ export default function CoursesAdminTab({
     if (res.ok) {
       const data = await res.json();
       setEnrollments(data.enrollments || []);
-      onNotify("ok", `Acceso revocado para ${email}.`);
+      onNotify("ok", t.toasts.revokeOk(email));
     }
   }
 
@@ -383,14 +424,14 @@ export default function CoursesAdminTab({
         body: formData,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error al subir archivo.");
+      if (!res.ok) throw new Error(data?.error || t.toasts.uploadErr);
 
       if (assetUploadKind === "video") {
         updateLesson(selectedModuleId, selectedLessonId, (l) => ({
           ...l,
           videoUrl: data.url,
         }));
-        onNotify("ok", "Vídeo subido y enlazado a la lección.");
+        onNotify("ok", t.toasts.videoUploaded);
       } else {
         updateLesson(selectedModuleId, selectedLessonId, (l) => ({
           ...l,
@@ -404,10 +445,10 @@ export default function CoursesAdminTab({
             },
           ],
         }));
-        onNotify("ok", "Archivo descargable añadido a la lección.");
+        onNotify("ok", t.toasts.fileUploaded);
       }
     } catch (err) {
-      onNotify("err", err instanceof Error ? err.message : "Error de subida.");
+      onNotify("err", err instanceof Error ? err.message : t.toasts.uploadErr);
     } finally {
       setUploadingAsset(false);
       if (assetUploadRef.current) assetUploadRef.current.value = "";
@@ -415,8 +456,21 @@ export default function CoursesAdminTab({
   }
 
   if (loading && !courseDraft) {
-    return <p className="py-10 text-white/60">Cargando cursos LMS...</p>;
+    return <p className="py-10 text-white/60">{t.loading}</p>;
   }
+
+  const allLessonsFlat =
+    courseDraft?.modules.flatMap((m) => m.lessons) || [];
+  const totalMinutes = allLessonsFlat.reduce(
+    (s, l) => s + (l.videoMinutes || 0),
+    0
+  );
+  const totalChecklist = allLessonsFlat.reduce(
+    (s, l) =>
+      s + l.checklistGroups.reduce((gs, g) => gs + g.items.length, 0),
+    0
+  );
+  const totalQuiz = allLessonsFlat.reduce((s, l) => s + l.quiz.length, 0);
 
   const activeModule: LmsModule | undefined = courseDraft?.modules.find(
     (m) => m.id === selectedModuleId
@@ -424,6 +478,8 @@ export default function CoursesAdminTab({
   const activeLesson: LmsLesson | undefined = activeModule?.lessons.find(
     (l) => l.id === selectedLessonId
   );
+
+  const filterTerm = lessonFilter.trim().toLowerCase();
 
   return (
     <div className="flex flex-col gap-6">
@@ -442,112 +498,161 @@ export default function CoursesAdminTab({
         className="hidden"
       />
 
-      {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[20px] font-bold uppercase">
-            Editor de Cursos (LMS)
-          </h2>
-          <p className="text-[12px] text-white/55">
-            Gestiona módulos, escenas de vídeo, Markdown, checklists, quizzes y
-            alumnos inscritos.
-          </p>
+      {/* Course Overview Hero & Action Bar */}
+      <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#131a0d] via-[#0e0e0e] to-[#0a0a0a] p-5 shadow-xl shadow-black/40 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-(--accent-green)">
+                {t.title}
+              </span>
+              {courseDraft && (
+                <>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                      courseDraft.published
+                        ? "bg-(--accent-green)/15 text-(--accent-green) ring-1 ring-(--accent-green)/40"
+                        : "bg-yellow-500/15 text-yellow-300 ring-1 ring-yellow-400/40"
+                    }`}
+                  >
+                    {courseDraft.published ? t.publishedBadge : t.draftBadge}
+                  </span>
+                  <span className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white/75">
+                    {courseDraft.language.toUpperCase()}
+                  </span>
+                  <span className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                    {courseDraft.priceDisplay}
+                  </span>
+                </>
+              )}
+            </div>
+            <h2 className="mt-2 truncate text-[20px] font-bold uppercase md:text-[24px]">
+              {courseDraft?.title || t.title}
+            </h2>
+            <p className="font-redhat mt-1 text-[13px] text-white/60">
+              {t.subtitle}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={activeSlug}
+              onChange={(e) => setActiveSlug(e.target.value)}
+              className="rounded-xl border border-white/15 bg-black/90 px-3.5 py-2 text-[12px] text-white outline-none focus:border-(--accent-green)"
+            >
+              {courses.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.title} ({c.language.toUpperCase()})
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={handleCreateCourse}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-[12px] text-white/90 transition hover:border-white/40 hover:bg-white/[0.08]"
+            >
+              <Plus size={14} /> {t.newBtn}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => jsonImportRef.current?.click()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-[12px] text-white/90 transition hover:border-white/40 hover:bg-white/[0.08]"
+              title={t.importJsonTitle}
+            >
+              <Upload size={13} /> {t.importJson}
+            </button>
+
+            {courseDraft && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleExportMarkdown()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-[12px] text-white/90 transition hover:border-white/40 hover:bg-white/[0.08]"
+                >
+                  <Download size={13} /> {t.exportMd}
+                </button>
+
+                <a
+                  href={`/cursos/${courseDraft.slug}/aprender`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-(--accent-green)/45 bg-(--accent-green)/10 px-3.5 py-2 text-[12px] font-semibold text-(--accent-green) transition hover:bg-(--accent-green)/20"
+                >
+                  {t.studentPreview} <ExternalLink size={12} />
+                </a>
+
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSaveCourse()}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-[12px] font-bold uppercase transition disabled:opacity-50 ${
+                    dirty
+                      ? "bg-(--accent-green) text-black shadow-md shadow-(--accent-green)/20 hover:opacity-95"
+                      : "border border-(--accent-green)/40 bg-(--accent-green)/10 text-(--accent-green)"
+                  }`}
+                >
+                  <Save size={13} />
+                  {saving ? t.saving : dirty ? `${t.saveCourse} *` : t.saved}
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={activeSlug}
-            onChange={(e) => setActiveSlug(e.target.value)}
-            className="rounded-full border border-white/20 bg-black px-3.5 py-2 text-[12px] text-white outline-none focus:border-(--accent-green)"
-          >
-            {courses.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.title} ({c.language.toUpperCase()})
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={handleCreateCourse}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 px-3 py-2 text-[12px] hover:border-white/50"
-          >
-            <Plus size={14} /> Nuevo
-          </button>
-
-          <button
-            type="button"
-            onClick={() => jsonImportRef.current?.click()}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 px-3 py-2 text-[12px] hover:border-white/50"
-            title="Importar course.json generado por parse_course.py"
-          >
-            <Upload size={13} /> Importar JSON
-          </button>
-
-          {courseDraft && (
-            <>
-              <button
-                type="button"
-                onClick={() => void handleExportMarkdown()}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 px-3 py-2 text-[12px] hover:border-white/50"
-              >
-                <Download size={13} /> Exportar .md
-              </button>
-
-              <a
-                href={`/cursos/${courseDraft.slug}/aprender`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-(--accent-green)/50 bg-(--accent-green)/10 px-3.5 py-2 text-[12px] text-(--accent-green) hover:bg-(--accent-green)/20"
-              >
-                Vista alumno <ExternalLink size={12} />
-              </a>
-
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleSaveCourse()}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-bold uppercase transition disabled:opacity-50 ${
-                  dirty
-                    ? "bg-(--accent-green) text-black"
-                    : "border border-(--accent-green)/50 bg-(--accent-green)/15 text-(--accent-green)"
-                }`}
-              >
-                <Save size={13} />
-                {saving
-                  ? "Guardando..."
-                  : dirty
-                    ? "Guardar curso *"
-                    : "Guardado"}
-              </button>
-            </>
-          )}
-        </div>
+        {/* Quick Course Stats Strip */}
+        {courseDraft && (
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4 text-[12px] text-white/75">
+            <span className="rounded-lg bg-white/[0.05] px-2.5 py-1">
+              <strong className="text-white">{courseDraft.modules.length}</strong>{" "}
+              {t.statModules}
+            </span>
+            <span className="rounded-lg bg-white/[0.05] px-2.5 py-1">
+              <strong className="text-white">{allLessonsFlat.length}</strong>{" "}
+              {t.statLessons}
+            </span>
+            <span className="rounded-lg bg-white/[0.05] px-2.5 py-1">
+              <strong className="text-white">{totalMinutes}</strong>{" "}
+              {t.statMinutes}
+            </span>
+            <span className="rounded-lg bg-white/[0.05] px-2.5 py-1">
+              <strong className="text-white">{totalChecklist}</strong>{" "}
+              {t.statChecklist}
+            </span>
+            <span className="rounded-lg bg-white/[0.05] px-2.5 py-1">
+              <strong className="text-white">{totalQuiz}</strong> {t.statQuiz}
+            </span>
+            <span className="rounded-lg bg-(--accent-green)/10 px-2.5 py-1 text-(--accent-green)">
+              <strong>{enrollments.length}</strong> {t.statStudents}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Sub-navigation */}
       {courseDraft && (
         <>
-          <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+          <div className="flex flex-wrap gap-2">
             {(
               [
-                ["curriculum", "Módulos y Lecciones", <BookOpen size={14} />],
+                ["curriculum", t.tabCurriculum, <BookOpen size={14} />],
                 [
                   "students",
-                  `Alumnos y Accesos (${enrollments.length})`,
+                  `${t.tabStudents} (${enrollments.length})`,
                   <Users size={14} />,
                 ],
-                ["settings", "Ajustes del Curso", <FileCode2 size={14} />],
+                ["settings", t.tabSettings, <Settings2 size={14} />],
               ] as const
             ).map(([id, label, icon]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setWorkspaceTab(id)}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-[12px] transition ${
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-[12px] transition ${
                   workspaceTab === id
-                    ? "bg-(--accent-green) font-bold text-black"
-                    : "border border-white/15 text-white/75 hover:text-white"
+                    ? "bg-(--accent-green) font-bold text-black shadow-sm"
+                    : "border border-white/12 bg-[#0e0e0e] text-white/75 hover:border-white/30 hover:text-white"
                 }`}
               >
                 {icon} {label}
@@ -559,10 +664,10 @@ export default function CoursesAdminTab({
           {workspaceTab === "settings" && (
             <div className={cardCls}>
               <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                Configuración y Precio (conectado a Stripe Checkout)
+                {t.settingsTitle}
               </h3>
               <ImageField
-                label="Imagen de portada del curso"
+                label={t.coverLabel}
                 value={courseDraft.coverImage}
                 defaultImageKey="bg-mycelium"
                 token={token}
@@ -572,7 +677,7 @@ export default function CoursesAdminTab({
               />
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>Título del curso</label>
+                  <label className={labelCls}>{t.courseTitle}</label>
                   <input
                     className={inputCls}
                     value={courseDraft.title}
@@ -582,7 +687,7 @@ export default function CoursesAdminTab({
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>Subtítulo</label>
+                  <label className={labelCls}>{t.courseSubtitle}</label>
                   <input
                     className={inputCls}
                     value={courseDraft.subtitle}
@@ -592,7 +697,7 @@ export default function CoursesAdminTab({
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>Instructor</label>
+                  <label className={labelCls}>{t.instructor}</label>
                   <input
                     className={inputCls}
                     value={courseDraft.instructorName}
@@ -605,17 +710,20 @@ export default function CoursesAdminTab({
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>Idioma (en / es)</label>
-                  <input
+                  <label className={labelCls}>{t.language}</label>
+                  <select
                     className={inputCls}
                     value={courseDraft.language}
                     onChange={(e) =>
                       updateCourse((p) => ({ ...p, language: e.target.value }))
                     }
-                  />
+                  >
+                    <option value="en">{t.langEn}</option>
+                    <option value="es">{t.langEs}</option>
+                  </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>Precio € (Stripe Checkout)</label>
+                  <label className={labelCls}>{t.priceEur}</label>
                   <input
                     type="number"
                     className={inputCls}
@@ -631,9 +739,7 @@ export default function CoursesAdminTab({
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>
-                    Nota mínima de Quiz (%)
-                  </label>
+                  <label className={labelCls}>{t.passMark}</label>
                   <input
                     type="number"
                     min={0}
@@ -649,7 +755,7 @@ export default function CoursesAdminTab({
                   />
                 </div>
               </div>
-              <label className="flex cursor-pointer items-center gap-2.5 text-[13px]">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-[13px]">
                 <input
                   type="checkbox"
                   checked={courseDraft.published}
@@ -658,10 +764,12 @@ export default function CoursesAdminTab({
                   }
                   className="size-4 accent-(--accent-green)"
                 />
-                <span>Curso publicado y visible en la web (/programas y /cursos/{courseDraft.slug})</span>
+                <span className="font-redhat">
+                  {t.publishedCheckbox(courseDraft.slug)}
+                </span>
               </label>
               <div className="flex flex-col gap-1.5">
-                <label className={labelCls}>Overview Markdown</label>
+                <label className={labelCls}>{t.overviewMd}</label>
                 <textarea
                   rows={8}
                   className={textareaCls}
@@ -682,7 +790,7 @@ export default function CoursesAdminTab({
             <div className="flex flex-col gap-5">
               <form onSubmit={handleEnrollStudent} className={cardCls}>
                 <h3 className="flex items-center gap-2 text-[14px] font-bold uppercase text-(--accent-green)">
-                  <UserPlus size={16} /> Conceder acceso manual a un alumno
+                  <UserPlus size={16} /> {t.enrollTitle}
                 </h3>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <input
@@ -690,72 +798,86 @@ export default function CoursesAdminTab({
                     required
                     value={newStudentEmail}
                     onChange={(e) => setNewStudentEmail(e.target.value)}
-                    placeholder="alumno@email.com"
+                    placeholder={t.enrollPlaceholder}
                     className={inputCls}
                   />
                   <button
                     type="submit"
                     disabled={enrolling}
-                    className="shrink-0 cursor-pointer rounded-lg bg-(--accent-green) px-5 py-2 text-[12px] font-bold uppercase text-black disabled:opacity-50"
+                    className="shrink-0 cursor-pointer rounded-xl bg-(--accent-green) px-5 py-2.5 text-[12px] font-bold uppercase text-black transition hover:opacity-90 disabled:opacity-50"
                   >
-                    {enrolling ? "Matriculando..." : "Dar acceso"}
+                    {enrolling ? t.enrolling : t.enrollBtn}
                   </button>
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 text-[12px] text-white/75">
+                <label className="font-redhat flex cursor-pointer items-center gap-2 text-[12px] text-white/75">
                   <input
                     type="checkbox"
                     checked={sendWelcomeEmail}
                     onChange={(e) => setSendWelcomeEmail(e.target.checked)}
                     className="accent-(--accent-green)"
                   />
-                  Enviar email de bienvenida con enlace al curso (Hostinger Mail API)
+                  {t.sendWelcomeEmail}
                 </label>
               </form>
 
               <div className={cardCls}>
                 <h3 className="text-[14px] font-bold uppercase text-(--accent-green)">
-                  Alumnos Matriculados ({enrollments.length})
+                  {t.enrolledListTitle} ({enrollments.length})
                 </h3>
                 {enrollments.length === 0 ? (
-                  <p className="text-[13px] text-white/50">
-                    Todavía no hay alumnos matriculados. Quienes compren vía
-                    Stripe aparecerán aquí automáticamente.
+                  <p className="font-redhat text-[13px] text-white/50">
+                    {t.noStudents}
                   </p>
                 ) : (
-                  <div className="flex flex-col gap-2">
-                    {enrollments.map((enr) => (
-                      <div
-                        key={enr.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/60 p-3.5 text-[13px]"
-                      >
-                        <div>
-                          <p className="font-bold text-white">
-                            {enr.email}{" "}
-                            {enr.name ? (
-                              <span className="font-normal text-white/60">
-                                ({enr.name})
-                              </span>
-                            ) : null}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-white/55">
-                            Origen: {enr.source.toUpperCase()} · Progreso:{" "}
-                            <span className="text-(--accent-green)">
-                              {enr.completedLessonsCount}/{enr.totalLessons} lecciones
-                            </span>
-                            {enr.agreementsAccepted["only-test-what-you-own"]
-                              ? " · Acuerdo 6.1 aceptado ✓"
-                              : ""}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleRevokeStudent(enr.email)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12px] text-red-400 hover:bg-red-500/10"
+                  <div className="flex flex-col gap-2.5">
+                    {enrollments.map((enr) => {
+                      const pct =
+                        enr.totalLessons > 0
+                          ? Math.round(
+                              (enr.completedLessonsCount / enr.totalLessons) *
+                                100
+                            )
+                          : 0;
+                      return (
+                        <div
+                          key={enr.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/60 p-4 text-[13px]"
                         >
-                          <Trash2 size={13} /> Revocar
-                        </button>
-                      </div>
-                    ))}
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-white">
+                              {enr.email}{" "}
+                              {enr.name ? (
+                                <span className="font-normal text-white/60">
+                                  ({enr.name})
+                                </span>
+                              ) : null}
+                            </p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-white/55">
+                              <span className="rounded bg-white/10 px-2 py-0.5 uppercase">
+                                {t.sourceLabel}: {enr.source}
+                              </span>
+                              <span className="text-(--accent-green)">
+                                {t.progressLabel}: {enr.completedLessonsCount}/
+                                {enr.totalLessons} {t.lessonsUnit} ({pct}%)
+                              </span>
+                              {enr.agreementsAccepted["only-test-what-you-own"] && (
+                                <span className="inline-flex items-center gap-1 text-(--accent-green)">
+                                  <CheckCircle2 size={12} />{" "}
+                                  {t.agreementAccepted}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleRevokeStudent(enr.email)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-500/20 px-3 py-1.5 text-[12px] text-red-400 transition hover:bg-red-500/10"
+                          >
+                            <Trash2 size={13} /> {t.revoke}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -764,12 +886,12 @@ export default function CoursesAdminTab({
 
           {/* 3. CURRICULUM & 4-TAB LESSON EDITOR */}
           {workspaceTab === "curriculum" && (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[310px_1fr]">
-              {/* Left Column: Modules & Lessons Tree */}
-              <div className="flex flex-col gap-3 rounded-2xl border border-white/12 bg-[#0b0b0b] p-4">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[320px_1fr]">
+              {/* Left Column: Searchable Collapsible Modules & Lessons Tree */}
+              <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#0c0c0c] p-4 xl:sticky xl:top-[76px] xl:self-start">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-bold uppercase text-(--accent-green)">
-                    Módulos ({courseDraft.modules.length})
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-(--accent-green)">
+                    {t.modulesHeader} ({courseDraft.modules.length})
                   </span>
                   <button
                     type="button"
@@ -779,7 +901,10 @@ export default function CoursesAdminTab({
                         id: `mod-${Date.now()}`,
                         number: nextNum,
                         slug: `module-${nextNum}`,
-                        title: `Nuevo módulo ${nextNum}`,
+                        title:
+                          lang === "en"
+                            ? `New module ${nextNum}`
+                            : `Nuevo módulo ${nextNum}`,
                         goalMarkdown: "",
                         lessons: [],
                       };
@@ -789,130 +914,255 @@ export default function CoursesAdminTab({
                       }));
                       setSelectedModuleId(newMod.id);
                       setSelectedLessonId("");
+                      setExpandedModules((prev) => ({
+                        ...prev,
+                        [newMod.id]: true,
+                      }));
                     }}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] hover:bg-white/20"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold transition hover:bg-white/20"
                   >
-                    <Plus size={12} /> Módulo
+                    <Plus size={12} /> {t.addModule}
                   </button>
                 </div>
 
-                <div className="flex max-h-[75vh] flex-col gap-3 overflow-y-auto pr-1">
-                  {courseDraft.modules.map((mod, mIdx) => (
-                    <div
-                      key={mod.id}
-                      className={`rounded-xl border p-2.5 ${
-                        mod.id === selectedModuleId
-                          ? "border-(--accent-green)/45 bg-(--accent-green)/5"
-                          : "border-white/10 bg-black/50"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedModuleId(mod.id);
-                            setSelectedLessonId(mod.lessons[0]?.id || "");
-                          }}
-                          className="min-w-0 flex-1 cursor-pointer truncate text-left text-[12px] font-bold text-white"
-                        >
-                          {mIdx + 1}. {mod.title}
-                        </button>
-                        <div className="flex shrink-0 items-center">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCourse((p) => ({
-                                ...p,
-                                modules: moveItem(p.modules, mIdx, -1),
-                              }))
-                            }
-                            className="cursor-pointer p-1 text-white/50 hover:text-white"
-                          >
-                            <ArrowUp size={12} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCourse((p) => ({
-                                ...p,
-                                modules: moveItem(p.modules, mIdx, 1),
-                              }))
-                            }
-                            className="cursor-pointer p-1 text-white/50 hover:text-white"
-                          >
-                            <ArrowDown size={12} />
-                          </button>
-                        </div>
-                      </div>
+                {/* Filter Input */}
+                <div className="relative">
+                  <Search
+                    size={13}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+                  />
+                  <input
+                    type="text"
+                    value={lessonFilter}
+                    onChange={(e) => setLessonFilter(e.target.value)}
+                    placeholder={t.searchLessons}
+                    className="w-full rounded-xl border border-white/10 bg-black/80 py-2 pl-8 pr-3 text-[12px] text-white outline-none placeholder:text-white/35 focus:border-(--accent-green)"
+                  />
+                </div>
 
-                      <div className="mt-2 flex flex-col gap-1 pl-1">
-                        {mod.lessons.map((l) => (
+                <div className="flex max-h-[68vh] flex-col gap-2 overflow-y-auto pr-1">
+                  {courseDraft.modules.map((mod, mIdx) => {
+                    const matchingLessons = filterTerm
+                      ? mod.lessons.filter(
+                          (l) =>
+                            l.id.toLowerCase().includes(filterTerm) ||
+                            l.title.toLowerCase().includes(filterTerm)
+                        )
+                      : mod.lessons;
+
+                    if (
+                      filterTerm &&
+                      matchingLessons.length === 0 &&
+                      !mod.title.toLowerCase().includes(filterTerm)
+                    ) {
+                      return null;
+                    }
+
+                    const isExpanded =
+                      Boolean(filterTerm) ||
+                      Boolean(expandedModules[mod.id]) ||
+                      mod.id === selectedModuleId;
+
+                    return (
+                      <div
+                        key={mod.id}
+                        className={`rounded-xl border p-2.5 transition ${
+                          mod.id === selectedModuleId
+                            ? "border-(--accent-green)/45 bg-(--accent-green)/[0.06]"
+                            : "border-white/10 bg-black/50"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
                           <button
-                            key={l.id}
                             type="button"
                             onClick={() => {
-                              setSelectedModuleId(mod.id);
-                              setSelectedLessonId(l.id);
+                              setExpandedModules((prev) => ({
+                                ...prev,
+                                [mod.id]: !isExpanded,
+                              }));
+                              if (mod.id !== selectedModuleId) {
+                                setSelectedModuleId(mod.id);
+                                if (mod.lessons[0]) {
+                                  setSelectedLessonId(mod.lessons[0].id);
+                                }
+                              }
                             }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] transition ${
-                              l.id === selectedLessonId
-                                ? "bg-(--accent-green) font-bold text-black"
-                                : "text-white/75 hover:bg-white/10 hover:text-white"
-                            }`}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-[12px] font-bold text-white"
                           >
-                            <span className="truncate">
-                              {l.id} · {l.title}
-                            </span>
-                            {l.videoUrl && (
-                              <Film size={11} className="shrink-0 opacity-75" />
+                            {isExpanded ? (
+                              <ChevronDown
+                                size={13}
+                                className="shrink-0 text-(--accent-green)"
+                              />
+                            ) : (
+                              <ChevronRight
+                                size={13}
+                                className="shrink-0 text-white/45"
+                              />
                             )}
+                            <span className="truncate">
+                              {mIdx + 1}. {mod.title}
+                            </span>
                           </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextId = `${mIdx + 1}.${mod.lessons.length + 1}`;
-                            const newLesson: LmsLesson = {
-                              id: nextId,
-                              order: 999,
-                              title: `Nueva lección ${nextId}`,
-                              slug: `lesson-${nextId.replace(".", "-")}`,
-                              summary: "",
-                              videoMinutes: 5,
-                              videoUrl: null,
-                              downloads: [],
-                              requiresAgreement: null,
-                              introMarkdown: null,
-                              videoScenes: [],
-                              lessonMarkdown: "",
-                              checklistGroups: [
-                                {
-                                  id: `cg-${nextId}-0`,
-                                  title: null,
-                                  items: [],
-                                },
-                              ],
-                              quiz: [],
-                              published: true,
-                            };
-                            updateCourse((p) => ({
-                              ...p,
-                              modules: p.modules.map((m) =>
-                                m.id === mod.id
-                                  ? { ...m, lessons: [...m.lessons, newLesson] }
-                                  : m
-                              ),
-                            }));
-                            setSelectedModuleId(mod.id);
-                            setSelectedLessonId(nextId);
-                          }}
-                          className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11px] text-(--accent-green)/80 hover:bg-white/5 hover:text-(--accent-green)"
-                        >
-                          <Plus size={11} /> Añadir lección
-                        </button>
+                          <div className="flex shrink-0 items-center">
+                            <span className="mr-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/55">
+                              {mod.lessons.length}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCourse((p) => ({
+                                  ...p,
+                                  modules: moveItem(p.modules, mIdx, -1),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-white/45 hover:text-white"
+                            >
+                              <ArrowUp size={11} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCourse((p) => ({
+                                  ...p,
+                                  modules: moveItem(p.modules, mIdx, 1),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-white/45 hover:text-white"
+                            >
+                              <ArrowDown size={11} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="mt-2 flex flex-col gap-1 border-t border-white/8 pt-2 pl-1">
+                            {matchingLessons.map((l, lIdx) => (
+                              <div
+                                key={l.id}
+                                className="flex items-center gap-1"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedModuleId(mod.id);
+                                    setSelectedLessonId(l.id);
+                                  }}
+                                  className={`flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition ${
+                                    l.id === selectedLessonId
+                                      ? "bg-(--accent-green) font-bold text-black"
+                                      : "text-white/75 hover:bg-white/10 hover:text-white"
+                                  }`}
+                                >
+                                  <span className="truncate">
+                                    {l.id} · {l.title}
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-1 opacity-75">
+                                    {l.videoUrl && <Film size={11} />}
+                                  </span>
+                                </button>
+                                {!filterTerm && mod.lessons.length > 1 && (
+                                  <div className="flex flex-col">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateCourse((p) => ({
+                                          ...p,
+                                          modules: p.modules.map((mm) =>
+                                            mm.id === mod.id
+                                              ? {
+                                                  ...mm,
+                                                  lessons: moveItem(
+                                                    mm.lessons,
+                                                    lIdx,
+                                                    -1
+                                                  ),
+                                                }
+                                              : mm
+                                          ),
+                                        }))
+                                      }
+                                      className="cursor-pointer text-white/30 hover:text-white"
+                                    >
+                                      <ArrowUp size={9} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateCourse((p) => ({
+                                          ...p,
+                                          modules: p.modules.map((mm) =>
+                                            mm.id === mod.id
+                                              ? {
+                                                  ...mm,
+                                                  lessons: moveItem(
+                                                    mm.lessons,
+                                                    lIdx,
+                                                    1
+                                                  ),
+                                                }
+                                              : mm
+                                          ),
+                                        }))
+                                      }
+                                      className="cursor-pointer text-white/30 hover:text-white"
+                                    >
+                                      <ArrowDown size={9} />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextId = `${mIdx + 1}.${mod.lessons.length + 1}`;
+                                const newLesson: LmsLesson = {
+                                  id: nextId,
+                                  order: 999,
+                                  title:
+                                    lang === "en"
+                                      ? `New lesson ${nextId}`
+                                      : `Nueva lección ${nextId}`,
+                                  slug: `lesson-${nextId.replace(".", "-")}`,
+                                  summary: "",
+                                  videoMinutes: 5,
+                                  videoUrl: null,
+                                  downloads: [],
+                                  requiresAgreement: null,
+                                  introMarkdown: null,
+                                  videoScenes: [],
+                                  lessonMarkdown: "",
+                                  checklistGroups: [
+                                    {
+                                      id: `cg-${nextId}-0`,
+                                      title: null,
+                                      items: [],
+                                    },
+                                  ],
+                                  quiz: [],
+                                  published: true,
+                                };
+                                updateCourse((p) => ({
+                                  ...p,
+                                  modules: p.modules.map((m) =>
+                                    m.id === mod.id
+                                      ? { ...m, lessons: [...m.lessons, newLesson] }
+                                      : m
+                                  ),
+                                }));
+                                setSelectedModuleId(mod.id);
+                                setSelectedLessonId(nextId);
+                              }}
+                              className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-(--accent-green)/85 transition hover:bg-white/5 hover:text-(--accent-green)"
+                            >
+                              <Plus size={11} /> {t.addLesson}
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -921,15 +1171,15 @@ export default function CoursesAdminTab({
                 {activeModule && (
                   <div className={cardCls}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[12px] font-bold uppercase text-(--accent-green)">
-                        Módulo {activeModule.number}
+                      <span className="text-[12px] font-bold uppercase tracking-wider text-(--accent-green)">
+                        {t.moduleLabel} {activeModule.number}
                       </span>
                       <button
                         type="button"
                         onClick={() => {
                           if (
                             !window.confirm(
-                              `¿Eliminar módulo "${activeModule.title}" y todas sus lecciones?`
+                              t.deleteModuleConfirm(activeModule.title)
                             )
                           )
                             return;
@@ -942,14 +1192,14 @@ export default function CoursesAdminTab({
                           setSelectedModuleId("");
                           setSelectedLessonId("");
                         }}
-                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-red-400 hover:underline"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-red-400 transition hover:bg-red-500/10"
                       >
-                        <Trash2 size={12} /> Eliminar módulo
+                        <Trash2 size={12} /> {t.deleteModule}
                       </button>
                     </div>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <div className="flex flex-col gap-1">
-                        <label className={labelCls}>Título del módulo</label>
+                      <div className="flex flex-col gap-1.5">
+                        <label className={labelCls}>{t.moduleTitle}</label>
                         <input
                           className={inputCls}
                           value={activeModule.title}
@@ -965,8 +1215,8 @@ export default function CoursesAdminTab({
                           }
                         />
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className={labelCls}>Objetivo del módulo</label>
+                      <div className="flex flex-col gap-1.5">
+                        <label className={labelCls}>{t.moduleGoal}</label>
                         <input
                           className={inputCls}
                           value={activeModule.goalMarkdown}
@@ -988,44 +1238,59 @@ export default function CoursesAdminTab({
 
                 {activeModule && activeLesson ? (
                   <div className={cardCls}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-[16px] font-bold uppercase text-white">
-                        Lección {activeLesson.id} — {activeLesson.title}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (
-                            !window.confirm(
-                              `¿Eliminar lección ${activeLesson.id}?`
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="shrink-0 rounded-lg bg-(--accent-green)/15 px-2.5 py-1 text-[12px] font-bold text-(--accent-green)">
+                          {activeLesson.id}
+                        </span>
+                        <h3 className="truncate text-[16px] font-bold uppercase text-white">
+                          {activeLesson.title}
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={`/cursos/${courseDraft.slug}/leccion/${activeLesson.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[11px] text-white/80 transition hover:border-(--accent-green) hover:text-(--accent-green)"
+                        >
+                          {t.previewLesson} <ExternalLink size={11} />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              !window.confirm(
+                                t.deleteLessonConfirm(activeLesson.id)
+                              )
                             )
-                          )
-                            return;
-                          updateCourse((p) => ({
-                            ...p,
-                            modules: p.modules.map((m) =>
-                              m.id === activeModule.id
-                                ? {
-                                    ...m,
-                                    lessons: m.lessons.filter(
-                                      (l) => l.id !== activeLesson.id
-                                    ),
-                                  }
-                                : m
-                            ),
-                          }));
-                          setSelectedLessonId("");
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-red-400 hover:underline"
-                      >
-                        <Trash2 size={12} /> Eliminar lección
-                      </button>
+                              return;
+                            updateCourse((p) => ({
+                              ...p,
+                              modules: p.modules.map((m) =>
+                                m.id === activeModule.id
+                                  ? {
+                                      ...m,
+                                      lessons: m.lessons.filter(
+                                        (l) => l.id !== activeLesson.id
+                                      ),
+                                    }
+                                  : m
+                              ),
+                            }));
+                            setSelectedLessonId("");
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-red-400 transition hover:bg-red-500/10"
+                        >
+                          <Trash2 size={12} /> {t.deleteLesson}
+                        </button>
+                      </div>
                     </div>
 
                     {/* Lesson Basic Fields */}
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <div className="flex flex-col gap-1">
-                        <label className={labelCls}>Título de la lección</label>
+                      <div className="flex flex-col gap-1.5">
+                        <label className={labelCls}>{t.lessonTitle}</label>
                         <input
                           className={inputCls}
                           value={activeLesson.title}
@@ -1038,8 +1303,8 @@ export default function CoursesAdminTab({
                           }
                         />
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className={labelCls}>Resumen (1 frase)</label>
+                      <div className="flex flex-col gap-1.5">
+                        <label className={labelCls}>{t.lessonSummary}</label>
                         <input
                           className={inputCls}
                           value={activeLesson.summary}
@@ -1054,24 +1319,24 @@ export default function CoursesAdminTab({
                       </div>
                     </div>
 
-                    {/* 4 Lesson Editor Tabs (matching README.md) */}
+                    {/* 4 Lesson Editor Tabs */}
                     <div className="flex flex-wrap gap-2 border-y border-white/10 py-3">
                       {(
                         [
                           [
                             "video",
-                            `Vídeo & Escenas (${activeLesson.videoScenes.length})`,
+                            `${t.tabVideo} (${activeLesson.videoScenes.length})`,
                             <Film size={13} />,
                           ],
-                          ["text", "Texto Markdown", <FileCode2 size={13} />],
+                          ["text", t.tabText, <FileCode2 size={13} />],
                           [
                             "checklist",
-                            `Checklist (${activeLesson.checklistGroups.reduce((s, g) => s + g.items.length, 0)})`,
+                            `${t.tabChecklist} (${activeLesson.checklistGroups.reduce((s, g) => s + g.items.length, 0)})`,
                             <ListChecks size={13} />,
                           ],
                           [
                             "quiz",
-                            `Quiz (${activeLesson.quiz.length})`,
+                            `${t.tabQuiz} (${activeLesson.quiz.length})`,
                             <HelpCircle size={13} />,
                           ],
                         ] as const
@@ -1080,10 +1345,10 @@ export default function CoursesAdminTab({
                           key={tabId}
                           type="button"
                           onClick={() => setLessonTab(tabId)}
-                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] transition ${
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] transition ${
                             lessonTab === tabId
                               ? "bg-(--accent-green) font-bold text-black"
-                              : "border border-white/15 text-white/75 hover:text-white"
+                              : "border border-white/12 bg-black/50 text-white/75 hover:border-white/30 hover:text-white"
                           }`}
                         >
                           {icon} {label}
@@ -1097,13 +1362,13 @@ export default function CoursesAdminTab({
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                           <div className="flex flex-col gap-1.5 md:col-span-2">
                             <label className={labelCls}>
-                              URL del Vídeo (YouTube, Vimeo o MP4 subido)
+                              {t.videoUrlLabel}
                             </label>
                             <div className="flex gap-2">
                               <input
                                 className={inputCls}
                                 value={activeLesson.videoUrl || ""}
-                                placeholder="https://youtu.be/... o https://vimeo.com/..."
+                                placeholder={t.videoPlaceholder}
                                 onChange={(e) =>
                                   updateLesson(
                                     activeModule.id,
@@ -1122,16 +1387,16 @@ export default function CoursesAdminTab({
                                   setAssetUploadKind("video");
                                   assetUploadRef.current?.click();
                                 }}
-                                className="shrink-0 cursor-pointer rounded-lg border border-(--accent-green)/50 bg-(--accent-green)/10 px-3 py-2 text-[11px] font-bold uppercase text-(--accent-green)"
+                                className="shrink-0 cursor-pointer rounded-xl border border-(--accent-green)/50 bg-(--accent-green)/10 px-3.5 py-2 text-[11px] font-bold uppercase text-(--accent-green) transition hover:bg-(--accent-green)/20"
                               >
                                 {uploadingAsset && assetUploadKind === "video"
                                   ? "..."
-                                  : "Subir MP4"}
+                                  : t.uploadMp4}
                               </button>
                             </div>
                           </div>
                           <div className="flex flex-col gap-1.5">
-                            <label className={labelCls}>Duración (min)</label>
+                            <label className={labelCls}>{t.durationMin}</label>
                             <input
                               type="number"
                               className={inputCls}
@@ -1153,7 +1418,7 @@ export default function CoursesAdminTab({
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                           <div className="flex flex-col gap-1.5">
                             <label className={labelCls}>
-                              Acuerdo obligatorio antes de abrir
+                              {t.agreementLabel}
                             </label>
                             <select
                               className={inputCls}
@@ -1169,9 +1434,9 @@ export default function CoursesAdminTab({
                                 )
                               }
                             >
-                              <option value="">Ninguno</option>
+                              <option value="">{t.agreementNone}</option>
                               <option value="only-test-what-you-own">
-                                only-test-what-you-own (Regla Módulo 6)
+                                {t.agreementMod6}
                               </option>
                             </select>
                           </div>
@@ -1179,7 +1444,8 @@ export default function CoursesAdminTab({
                           <div className="flex flex-col gap-1.5">
                             <div className="flex items-center justify-between">
                               <label className={labelCls}>
-                                Archivos descargables ({activeLesson.downloads.length})
+                                {t.downloadsLabel} (
+                                {activeLesson.downloads.length})
                               </label>
                               <button
                                 type="button"
@@ -1188,21 +1454,21 @@ export default function CoursesAdminTab({
                                   setAssetUploadKind("download");
                                   assetUploadRef.current?.click();
                                 }}
-                                className="cursor-pointer text-[11px] text-(--accent-green) hover:underline"
+                                className="cursor-pointer text-[11px] font-semibold text-(--accent-green) hover:underline"
                               >
-                                + Subir archivo
+                                {t.uploadFile}
                               </button>
                             </div>
                             {activeLesson.downloads.length === 0 ? (
-                              <p className="text-[12px] text-white/45">
-                                Sin archivos adjuntos en esta lección.
+                              <p className="font-redhat rounded-xl border border-dashed border-white/10 px-3.5 py-2.5 text-[12px] text-white/45">
+                                {t.noDownloads}
                               </p>
                             ) : (
                               <div className="flex flex-col gap-1.5">
                                 {activeLesson.downloads.map((dl) => (
                                   <div
                                     key={dl.id}
-                                    className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black px-3 py-1.5 text-[12px]"
+                                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black px-3 py-2 text-[12px]"
                                   >
                                     <a
                                       href={dl.url}
@@ -1238,15 +1504,14 @@ export default function CoursesAdminTab({
                         </div>
 
                         {/* Video Scenes Production Table (Admin Only) */}
-                        <div className="flex flex-col gap-3 border-t border-white/10 pt-4">
-                          <div className="flex items-center justify-between">
+                        <div className="flex flex-col gap-3 border-t border-white/10 pt-5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <h4 className="text-[12px] font-bold uppercase text-(--accent-green)">
-                                Guión de Escenas / Teleprompter (Solo Admin)
+                              <h4 className="text-[12px] font-bold uppercase tracking-wider text-(--accent-green)">
+                                {t.scenesTitle}
                               </h4>
-                              <p className="text-[11px] text-white/50">
-                                Este guión es material de producción y nunca se
-                                muestra a los alumnos.
+                              <p className="font-redhat mt-0.5 text-[12px] text-white/50">
+                                {t.scenesSubtitle}
                               </p>
                             </div>
                             <button
@@ -1262,7 +1527,10 @@ export default function CoursesAdminTab({
                                       {
                                         id: `sc-${l.id}-${Date.now()}`,
                                         number: l.videoScenes.length + 1,
-                                        name: "Nueva escena",
+                                        name:
+                                          lang === "en"
+                                            ? "New scene"
+                                            : "Nueva escena",
                                         show: "",
                                         say: "",
                                       },
@@ -1270,20 +1538,20 @@ export default function CoursesAdminTab({
                                   })
                                 )
                               }
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-[11px] hover:bg-white/20"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-[11px] font-semibold transition hover:bg-white/20"
                             >
-                              <Plus size={12} /> Escena
+                              <Plus size={12} /> {t.addScene}
                             </button>
                           </div>
 
                           {activeLesson.videoScenes.map((scene, sIdx) => (
                             <div
                               key={scene.id}
-                              className="flex flex-col gap-2 rounded-xl border border-white/10 bg-black/60 p-3.5"
+                              className="flex flex-col gap-2.5 rounded-xl border border-white/10 bg-black/60 p-4"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-bold text-(--accent-green)">
-                                  Escena {sIdx + 1}
+                                <span className="rounded bg-(--accent-green)/15 px-2 py-0.5 text-[11px] font-bold text-(--accent-green)">
+                                  {t.sceneLabel} {sIdx + 1}
                                 </span>
                                 <button
                                   type="button"
@@ -1302,16 +1570,16 @@ export default function CoursesAdminTab({
                                       })
                                     )
                                   }
-                                  className="cursor-pointer text-red-400"
+                                  className="cursor-pointer rounded p-1 text-red-400 hover:bg-red-500/10"
                                 >
                                   <Trash2 size={12} />
                                 </button>
                               </div>
-                              <div className="grid grid-cols-1 gap-2 md:grid-cols-[180px_1fr]">
+                              <div className="grid grid-cols-1 gap-2 md:grid-cols-[190px_1fr]">
                                 <input
                                   className={inputCls}
                                   value={scene.name}
-                                  placeholder="Nombre (Hook, Demo...)"
+                                  placeholder={t.sceneNamePh}
                                   onChange={(e) =>
                                     updateLesson(
                                       activeModule.id,
@@ -1331,7 +1599,7 @@ export default function CoursesAdminTab({
                                 <input
                                   className={inputCls}
                                   value={scene.show}
-                                  placeholder="Qué mostrar en pantalla"
+                                  placeholder={t.sceneShowPh}
                                   onChange={(e) =>
                                     updateLesson(
                                       activeModule.id,
@@ -1353,7 +1621,7 @@ export default function CoursesAdminTab({
                                 rows={3}
                                 className={textareaCls}
                                 value={scene.say}
-                                placeholder="Guión de voz (Say)"
+                                placeholder={t.sceneSayPh}
                                 onChange={(e) =>
                                   updateLesson(
                                     activeModule.id,
@@ -1375,52 +1643,77 @@ export default function CoursesAdminTab({
                       </div>
                     )}
 
-                    {/* TAB 2: LESSON MARKDOWN + LIVE PREVIEW */}
+                    {/* TAB 2: LESSON MARKDOWN + EDIT / SPLIT / PREVIEW */}
                     {lessonTab === "text" && (
                       <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between">
-                          <label className={labelCls}>
-                            Contenido escrito de la lección (Markdown)
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => setPreviewMarkdown((v) => !v)}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 py-1 text-[11px] hover:border-(--accent-green) hover:text-(--accent-green)"
-                          >
-                            <Eye size={12} />
-                            {previewMarkdown ? "Volver al editor" : "Vista previa"}
-                          </button>
-                        </div>
-                        {previewMarkdown ? (
-                          <div className="rounded-xl border border-white/15 bg-black/70 p-5">
-                            <MarkdownContent
-                              markdown={activeLesson.lessonMarkdown}
-                            />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className={labelCls}>{t.markdownLabel}</label>
+                          <div className="inline-flex rounded-xl border border-white/12 bg-black p-0.5 text-[11px]">
+                            {(
+                              [
+                                ["edit", t.modeEdit, <Pencil size={11} />],
+                                ["split", t.modeSplit, <Columns2 size={11} />],
+                                ["preview", t.modePreview, <Eye size={11} />],
+                              ] as const
+                            ).map(([mode, lbl, ic]) => (
+                              <button
+                                key={mode}
+                                type="button"
+                                onClick={() => setMarkdownMode(mode)}
+                                className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 transition ${
+                                  markdownMode === mode
+                                    ? "bg-(--accent-green) font-bold text-black"
+                                    : "text-white/65 hover:text-white"
+                                }`}
+                              >
+                                {ic} {lbl}
+                              </button>
+                            ))}
                           </div>
-                        ) : (
-                          <textarea
-                            rows={18}
-                            className={`${textareaCls} font-mono text-[12px]`}
-                            value={activeLesson.lessonMarkdown}
-                            onChange={(e) =>
-                              updateLesson(
-                                activeModule.id,
-                                activeLesson.id,
-                                (l) => ({ ...l, lessonMarkdown: e.target.value })
-                              )
-                            }
-                          />
-                        )}
+                        </div>
+
+                        <div
+                          className={
+                            markdownMode === "split"
+                              ? "grid grid-cols-1 gap-4 lg:grid-cols-2"
+                              : ""
+                          }
+                        >
+                          {markdownMode !== "preview" && (
+                            <textarea
+                              rows={20}
+                              className={`${textareaCls} font-mono text-[12px]`}
+                              value={activeLesson.lessonMarkdown}
+                              onChange={(e) =>
+                                updateLesson(
+                                  activeModule.id,
+                                  activeLesson.id,
+                                  (l) => ({
+                                    ...l,
+                                    lessonMarkdown: e.target.value,
+                                  })
+                                )
+                              }
+                            />
+                          )}
+                          {markdownMode !== "edit" && (
+                            <div className="max-h-[540px] overflow-y-auto rounded-xl border border-white/12 bg-black/75 p-5">
+                              <MarkdownContent
+                                markdown={activeLesson.lessonMarkdown}
+                                lang={lang}
+                              />
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
 
                     {/* TAB 3: CHECKLIST */}
                     {lessonTab === "checklist" && (
                       <div className="flex flex-col gap-4">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[12px] text-white/60">
-                            Los IDs estables protegen el progreso de los alumnos
-                            al editar o reordenar.
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-redhat text-[12px] text-white/60">
+                            {t.checklistNote}
                           </p>
                           <button
                             type="button"
@@ -1434,16 +1727,19 @@ export default function CoursesAdminTab({
                                     ...l.checklistGroups,
                                     {
                                       id: `cg-${l.id}-${Date.now()}`,
-                                      title: "Nuevo grupo",
+                                      title:
+                                        lang === "en"
+                                          ? "New group"
+                                          : "Nuevo grupo",
                                       items: [],
                                     },
                                   ],
                                 })
                               )
                             }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-[11px] hover:bg-white/20"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-[11px] font-semibold hover:bg-white/20"
                           >
-                            <Plus size={12} /> Grupo
+                            <Plus size={12} /> {t.addGroup}
                           </button>
                         </div>
 
@@ -1456,7 +1752,7 @@ export default function CoursesAdminTab({
                               <input
                                 className={inputCls}
                                 value={grp.title || ""}
-                                placeholder="Título de grupo opcional (ej. Secrets, Server — dejar vacío si no usa grupos)"
+                                placeholder={t.groupTitlePh}
                                 onChange={(e) =>
                                   updateLesson(
                                     activeModule.id,
@@ -1490,7 +1786,7 @@ export default function CoursesAdminTab({
                                     })
                                   )
                                 }
-                                className="cursor-pointer p-2 text-red-400"
+                                className="cursor-pointer rounded-lg p-2 text-red-400 hover:bg-red-500/10"
                               >
                                 <Trash2 size={14} />
                               </button>
@@ -1553,7 +1849,7 @@ export default function CoursesAdminTab({
                                       })
                                     )
                                   }
-                                  className="cursor-pointer p-1.5 text-red-400"
+                                  className="cursor-pointer rounded-lg p-1.5 text-red-400 hover:bg-red-500/10"
                                 >
                                   <Trash2 size={13} />
                                 </button>
@@ -1586,9 +1882,9 @@ export default function CoursesAdminTab({
                                   })
                                 )
                               }
-                              className="inline-flex w-fit cursor-pointer items-center gap-1 text-[11px] text-(--accent-green) hover:underline"
+                              className="inline-flex w-fit cursor-pointer items-center gap-1 text-[11px] font-semibold text-(--accent-green) hover:underline"
                             >
-                              <Plus size={12} /> Añadir tarea
+                              <Plus size={12} /> {t.addTask}
                             </button>
                           </div>
                         ))}
@@ -1598,7 +1894,10 @@ export default function CoursesAdminTab({
                     {/* TAB 4: QUIZ */}
                     {lessonTab === "quiz" && (
                       <div className="flex flex-col gap-4">
-                        <div className="flex justify-end">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-redhat text-[12px] text-white/60">
+                            {t.quizNote}
+                          </p>
                           <button
                             type="button"
                             onClick={() =>
@@ -1612,12 +1911,15 @@ export default function CoursesAdminTab({
                                     {
                                       id: `qz-${l.id}-${Date.now()}`,
                                       number: l.quiz.length + 1,
-                                      prompt: "Nueva pregunta",
+                                      prompt:
+                                        lang === "en"
+                                          ? "New question"
+                                          : "Nueva pregunta",
                                       options: [
-                                        { id: "a", text: "Opción A" },
-                                        { id: "b", text: "Opción B" },
-                                        { id: "c", text: "Opción C" },
-                                        { id: "d", text: "Opción D" },
+                                        { id: "a", text: "Option A" },
+                                        { id: "b", text: "Option B" },
+                                        { id: "c", text: "Option C" },
+                                        { id: "d", text: "Option D" },
                                       ],
                                       answer: "a",
                                     },
@@ -1625,9 +1927,9 @@ export default function CoursesAdminTab({
                                 })
                               )
                             }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-[11px] hover:bg-white/20"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-[11px] font-semibold hover:bg-white/20"
                           >
-                            <Plus size={12} /> Añadir pregunta
+                            <Plus size={12} /> {t.addQuestion}
                           </button>
                         </div>
 
@@ -1637,8 +1939,8 @@ export default function CoursesAdminTab({
                             className="flex flex-col gap-3 rounded-xl border border-white/12 bg-black/60 p-4"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[12px] font-bold text-(--accent-green)">
-                                Pregunta {qIdx + 1}
+                              <span className="rounded bg-(--accent-green)/15 px-2 py-0.5 text-[11px] font-bold text-(--accent-green)">
+                                {t.questionLabel} {qIdx + 1}
                               </span>
                               <button
                                 type="button"
@@ -1657,7 +1959,7 @@ export default function CoursesAdminTab({
                                     })
                                   )
                                 }
-                                className="cursor-pointer text-red-400"
+                                className="cursor-pointer rounded p-1 text-red-400 hover:bg-red-500/10"
                               >
                                 <Trash2 size={13} />
                               </button>
@@ -1681,66 +1983,79 @@ export default function CoursesAdminTab({
                               }
                             />
                             <div className="flex flex-col gap-2">
-                              {q.options.map((opt, oIdx) => (
-                                <div
-                                  key={opt.id}
-                                  className="flex items-center gap-2"
-                                >
-                                  <input
-                                    type="radio"
-                                    name={`correct-${q.id}`}
-                                    checked={q.answer === opt.id}
-                                    onChange={() =>
-                                      updateLesson(
-                                        activeModule.id,
-                                        activeLesson.id,
-                                        (l) => ({
-                                          ...l,
-                                          quiz: l.quiz.map((qq, qi) =>
-                                            qi === qIdx
-                                              ? { ...qq, answer: opt.id }
-                                              : qq
-                                          ),
-                                        })
-                                      )
-                                    }
-                                    title="Marcar como respuesta correcta"
-                                    className="accent-(--accent-green)"
-                                  />
-                                  <span className="w-5 text-[12px] font-bold uppercase text-(--accent-green)">
-                                    {opt.id})
-                                  </span>
-                                  <input
-                                    className={inputCls}
-                                    value={opt.text}
-                                    onChange={(e) =>
-                                      updateLesson(
-                                        activeModule.id,
-                                        activeLesson.id,
-                                        (l) => ({
-                                          ...l,
-                                          quiz: l.quiz.map((qq, qi) =>
-                                            qi === qIdx
-                                              ? {
-                                                  ...qq,
-                                                  options: qq.options.map(
-                                                    (oo, oi) =>
-                                                      oi === oIdx
-                                                        ? {
-                                                            ...oo,
-                                                            text: e.target.value,
-                                                          }
-                                                        : oo
-                                                  ),
-                                                }
-                                              : qq
-                                          ),
-                                        })
-                                      )
-                                    }
-                                  />
-                                </div>
-                              ))}
+                              {q.options.map((opt, oIdx) => {
+                                const isCorrect = q.answer === opt.id;
+                                return (
+                                  <div
+                                    key={opt.id}
+                                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 transition ${
+                                      isCorrect
+                                        ? "border-(--accent-green)/40 bg-(--accent-green)/[0.06]"
+                                        : "border-transparent"
+                                    }`}
+                                  >
+                                    <input
+                                      type="radio"
+                                      name={`correct-${q.id}`}
+                                      checked={isCorrect}
+                                      onChange={() =>
+                                        updateLesson(
+                                          activeModule.id,
+                                          activeLesson.id,
+                                          (l) => ({
+                                            ...l,
+                                            quiz: l.quiz.map((qq, qi) =>
+                                              qi === qIdx
+                                                ? { ...qq, answer: opt.id }
+                                                : qq
+                                            ),
+                                          })
+                                        )
+                                      }
+                                      title={t.markCorrectTitle}
+                                      className="accent-(--accent-green)"
+                                    />
+                                    <span className="w-5 text-[12px] font-bold uppercase text-(--accent-green)">
+                                      {opt.id})
+                                    </span>
+                                    <input
+                                      className={inputCls}
+                                      value={opt.text}
+                                      onChange={(e) =>
+                                        updateLesson(
+                                          activeModule.id,
+                                          activeLesson.id,
+                                          (l) => ({
+                                            ...l,
+                                            quiz: l.quiz.map((qq, qi) =>
+                                              qi === qIdx
+                                                ? {
+                                                    ...qq,
+                                                    options: qq.options.map(
+                                                      (oo, oi) =>
+                                                        oi === oIdx
+                                                          ? {
+                                                              ...oo,
+                                                              text: e.target
+                                                                .value,
+                                                            }
+                                                          : oo
+                                                    ),
+                                                  }
+                                                : qq
+                                            ),
+                                          })
+                                        )
+                                      }
+                                    />
+                                    {isCorrect && (
+                                      <span className="hidden shrink-0 rounded-full bg-(--accent-green)/20 px-2 py-0.5 text-[10px] font-bold uppercase text-(--accent-green) sm:inline-block">
+                                        {t.correctBadge}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                         ))}
@@ -1749,10 +2064,8 @@ export default function CoursesAdminTab({
                   </div>
                 ) : (
                   <div className={cardCls}>
-                    <p className="text-[13px] text-white/55">
-                      Selecciona una lección en el árbol de la izquierda para
-                      editar sus escenas de vídeo, texto Markdown, checklist y
-                      quiz.
+                    <p className="font-redhat text-[13px] text-white/55">
+                      {t.selectLessonEmpty}
                     </p>
                   </div>
                 )}

@@ -13,9 +13,17 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import LiquidButton from "../components/LiquidButton";
+import LanguageToggle from "../components/LanguageToggle";
 import { Scroll } from "../components/Scroll";
 import { useCart } from "../context/CartContext";
 import { resolveCmsImage } from "../data/cmsDefaults";
+import {
+  COURSE_TEXT,
+  getInitialCourseLang,
+  normalizeLang,
+  saveCourseLang,
+  type UiLang,
+} from "../i18n/uiLang";
 import type { SyllabusCourse } from "../types/lms";
 
 const STUDENT_TOKEN_KEY = "kosmokey_student_token";
@@ -27,12 +35,19 @@ export default function CourseLandingPage() {
   const { addItem } = useCart();
 
   const targetSlug = slug || "build-secure-launch";
+  const [lang, setLang] = useState<UiLang>(() => getInitialCourseLang("en"));
+  const t = COURSE_TEXT[lang];
   const [course, setCourse] = useState<SyllabusCourse | null>(null);
   const [enrolled, setEnrolled] = useState(false);
   const [isAdminPreview, setIsAdminPreview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openModuleIds, setOpenModuleIds] = useState<Record<string, boolean>>({});
+
+  function handleLangChange(next: UiLang) {
+    setLang(next);
+    saveCourseLang(next);
+  }
 
   useEffect(() => {
     const token =
@@ -47,16 +62,20 @@ export default function CourseLandingPage() {
     })
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || "Curso no encontrado.");
+        if (!res.ok) throw new Error(data?.error || t.notFound);
         setCourse(data.course);
         setEnrolled(Boolean(data.enrolled));
         setIsAdminPreview(Boolean(data.isAdminPreview));
+        if (!window.localStorage.getItem("kosmokey_course_lang")) {
+          const courseLang = normalizeLang(data.course?.language);
+          if (courseLang) setLang(courseLang);
+        }
         if (data.course?.modules?.[0]?.id) {
           setOpenModuleIds({ [data.course.modules[0].id]: true });
         }
       })
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "Error al cargar el curso.")
+        setError(err instanceof Error ? err.message : t.notFound)
       )
       .finally(() => setLoading(false));
   }, [targetSlug]);
@@ -64,7 +83,7 @@ export default function CourseLandingPage() {
   if (loading) {
     return (
       <main className="flex min-h-[65vh] items-center justify-center px-5 py-16 text-white/70">
-        Cargando curso...
+        {t.loadingCourse}
       </main>
     );
   }
@@ -72,10 +91,10 @@ export default function CourseLandingPage() {
   if (error || !course) {
     return (
       <main className="mx-auto flex min-h-[65vh] max-w-[680px] flex-col items-center justify-center gap-5 px-5 py-16 text-center">
-        <h1 className="text-[24px] font-bold uppercase">Curso no disponible</h1>
+        <h1 className="text-[24px] font-bold uppercase">{t.notFound}</h1>
         <p className="text-white/70">{error}</p>
         <LiquidButton variant="green" size="md" onClick={() => navigate("/programas")}>
-          Ver programas
+          {t.backToPrograms}
         </LiquidButton>
       </main>
     );
@@ -111,15 +130,22 @@ export default function CourseLandingPage() {
       <section className="mx-auto max-w-[1240px] px-5 pb-12 pt-10 md:px-8 lg:pt-16">
         <Scroll>
           <div className="rounded-3xl border border-white/15 bg-black/80 p-6 backdrop-blur-md md:p-12">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full border border-(--accent-green)/45 bg-(--accent-green)/10 px-3.5 py-1 text-[11px] font-bold uppercase text-(--accent-green)">
-                Curso Self-Paced · {course.language.toUpperCase()}
-              </span>
-              {enrolled && (
-                <span className="rounded-full border border-(--accent-green) bg-(--accent-green)/20 px-3.5 py-1 text-[11px] font-bold uppercase text-(--accent-green)">
-                  {isAdminPreview ? "Vista Admin Activa" : "Inscrito ✓"}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full border border-(--accent-green)/45 bg-(--accent-green)/10 px-3.5 py-1 text-[11px] font-bold uppercase text-(--accent-green)">
+                  {t.selfPacedBadge} · {course.language.toUpperCase()}
                 </span>
-              )}
+                {enrolled && (
+                  <span className="rounded-full border border-(--accent-green) bg-(--accent-green)/20 px-3.5 py-1 text-[11px] font-bold uppercase text-(--accent-green)">
+                    {isAdminPreview
+                      ? t.adminPreview
+                      : lang === "en"
+                        ? "Enrolled ✓"
+                        : "Inscrito ✓"}
+                  </span>
+                )}
+              </div>
+              <LanguageToggle lang={lang} onChange={handleLangChange} />
             </div>
 
             <h1 className="mt-5 text-[28px] font-bold uppercase leading-[1.3] md:text-[40px] lg:text-[48px]">
@@ -139,10 +165,10 @@ export default function CourseLandingPage() {
               )}
               <div>
                 <p className="text-[13px] font-bold uppercase">
-                  Creado por {course.instructorName}
+                  {t.createdBy} {course.instructorName}
                 </p>
                 <p className="font-redhat text-[13px] text-white/65">
-                  Desarrollo web, seguridad práctica y despliegue real con IA
+                  {t.instructorBio}
                 </p>
               </div>
             </div>
@@ -157,7 +183,7 @@ export default function CourseLandingPage() {
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] uppercase text-white/65">
-                  Módulos · {allLessons.length} lecciones
+                  {t.statModules} · {allLessons.length} {t.statLessons}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -166,7 +192,7 @@ export default function CourseLandingPage() {
                   <span className="text-[20px] font-bold">{totalMinutes}m</span>
                 </div>
                 <p className="mt-1 text-[11px] uppercase text-white/65">
-                  Vídeos paso a paso
+                  {t.statVideos}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -175,7 +201,7 @@ export default function CourseLandingPage() {
                   <span className="text-[20px] font-bold">{totalChecklist}</span>
                 </div>
                 <p className="mt-1 text-[11px] uppercase text-white/65">
-                  Checklist interactivos
+                  {t.statChecklists}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -184,7 +210,7 @@ export default function CourseLandingPage() {
                   <span className="text-[20px] font-bold">{totalQuiz}</span>
                 </div>
                 <p className="mt-1 text-[11px] uppercase text-white/65">
-                  Preguntas de quiz
+                  {t.statQuiz}
                 </p>
               </div>
             </div>
@@ -197,7 +223,7 @@ export default function CourseLandingPage() {
                   size="product"
                   onClick={() => navigate(`/cursos/${course.slug}/aprender`)}
                 >
-                  <Play size={16} /> Entrar al curso
+                  <Play size={16} /> {t.enterCourse}
                 </LiquidButton>
               ) : (
                 <>
@@ -206,13 +232,13 @@ export default function CourseLandingPage() {
                     size="product"
                     onClick={handleBuy}
                   >
-                    {course.priceDisplay} — Comprar curso
+                    {course.priceDisplay} — {t.buyCourse}
                   </LiquidButton>
                   <LiquidButton
                     size="md"
                     onClick={() => navigate(`/cursos/${course.slug}/aprender`)}
                   >
-                    Ya soy alumno · Acceder
+                    {t.alreadyStudent}
                   </LiquidButton>
                 </>
               )}
@@ -226,10 +252,11 @@ export default function CourseLandingPage() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[12px] font-bold uppercase text-(--accent-green)">
-              Temario completo
+              {t.fullCurriculum}
             </p>
             <h2 className="mt-1 text-[22px] font-bold uppercase md:text-[30px]">
-              {course.modules.length} módulos · {allLessons.length} lecciones
+              {course.modules.length} {t.statModules} · {allLessons.length}{" "}
+              {t.statLessons}
             </h2>
           </div>
           <button
@@ -247,8 +274,8 @@ export default function CourseLandingPage() {
             className="cursor-pointer text-[12px] uppercase text-(--accent-green) hover:underline"
           >
             {course.modules.every((m) => openModuleIds[m.id])
-              ? "Contraer todos"
-              : "Expandir todos"}
+              ? t.collapseAll
+              : t.expandAll}
           </button>
         </div>
 
@@ -276,9 +303,11 @@ export default function CourseLandingPage() {
                 >
                   <div>
                     <p className="text-[11px] font-bold uppercase text-(--accent-green)">
-                      Módulo {mod.number} · {mod.lessons.length}{" "}
-                      {mod.lessons.length === 1 ? "lección" : "lecciones"} ·{" "}
-                      {modMinutes} min
+                      {t.moduleWord} {mod.number} · {mod.lessons.length}{" "}
+                      {mod.lessons.length === 1
+                        ? t.lessonWord.toLowerCase()
+                        : t.statLessons}{" "}
+                      · {modMinutes} min
                     </p>
                     <h3 className="mt-1 text-[17px] font-bold uppercase md:text-[20px]">
                       {mod.title}
@@ -342,7 +371,7 @@ export default function CourseLandingPage() {
                                 </span>
                                 {lesson.requiresAgreement && (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-yellow-500/15 px-2 py-0.5 text-[10px] uppercase text-yellow-300">
-                                    <ShieldCheck size={11} /> Regla de seguridad
+                                    <ShieldCheck size={11} /> {t.safetyRuleBadge}
                                   </span>
                                 )}
                               </div>

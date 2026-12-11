@@ -1,7 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 
-function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }) {
+function CopyButton({
+  text,
+  label = "Copy",
+  copiedLabel = "Copied",
+}: {
+  text: string;
+  label?: string;
+  copiedLabel?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -20,8 +28,12 @@ function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }
       onClick={() => void handleCopy()}
       className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/15 bg-black/70 px-2.5 py-1 text-[11px] uppercase text-white/80 transition hover:border-(--accent-green)/60 hover:text-(--accent-green)"
     >
-      {copied ? <Check size={12} className="text-(--accent-green)" /> : <Copy size={12} />}
-      <span>{copied ? "Copiado" : label}</span>
+      {copied ? (
+        <Check size={12} className="text-(--accent-green)" />
+      ) : (
+        <Copy size={12} />
+      )}
+      <span>{copied ? copiedLabel : label}</span>
     </button>
   );
 }
@@ -84,10 +96,16 @@ function renderInline(text: string): ReactNode[] {
 export default function MarkdownContent({
   markdown,
   className = "",
+  lang = "en",
 }: {
   markdown: string;
   className?: string;
+  lang?: "en" | "es";
 }) {
+  const copyCodeLabel = lang === "es" ? "Copiar código" : "Copy code";
+  const copyPromptLabel = lang === "es" ? "Copiar prompt" : "Copy prompt";
+  const copiedLabel = lang === "es" ? "Copiado" : "Copied";
+  const promptBadge = lang === "es" ? "Prompt / Nota" : "Prompt / Note";
   const lines = (markdown || "").replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -122,7 +140,11 @@ export default function MarkdownContent({
             <span className="font-mono text-[11px] uppercase text-white/50">
               {lang || "terminal"}
             </span>
-            <CopyButton text={codeText} label="Copiar código" />
+            <CopyButton
+              text={codeText}
+              label={copyCodeLabel}
+              copiedLabel={copiedLabel}
+            />
           </div>
           <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-white/90">
             <code>{codeText}</code>
@@ -170,9 +192,13 @@ export default function MarkdownContent({
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-widest text-(--accent-green)">
-              Prompt / Nota
+              {promptBadge}
             </span>
-            <CopyButton text={rawPrompt} label="Copiar prompt" />
+            <CopyButton
+              text={rawPrompt}
+              label={copyPromptLabel}
+              copiedLabel={copiedLabel}
+            />
           </div>
           <div className="font-redhat flex flex-col gap-2 text-[14px] leading-relaxed text-white/95 md:text-[15px]">
             {quoteLines.map((ql, idx) => (
